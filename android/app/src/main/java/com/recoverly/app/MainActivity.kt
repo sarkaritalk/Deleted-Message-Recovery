@@ -438,6 +438,17 @@ private fun SettingsScreen(
                 }
             }
         }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(tr("Notification capture apps", "नोटिफिकेशन कैप्चर ऐप"), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(tr("Choose which apps Recoverly may save visible notifications from.", "चुनें कि Recoverly किन ऐप्स की दिखाई देने वाली नोटिफिकेशन सेव कर सकता है।"), color = Muted, fontSize = 10.sp)
+                CaptureSourceToggle("WhatsApp", "capture_com.whatsapp", context)
+                CaptureSourceToggle("WhatsApp Business", "capture_com.whatsapp.w4b", context)
+                CaptureSourceToggle("Telegram", "capture_org.telegram.messenger", context)
+                CaptureSourceToggle("Instagram", "capture_com.instagram.android", context)
+                CaptureSourceToggle("Messenger", "capture_com.facebook.orca", context)
+            }
+        }
         item { InfoCard(Icons.Rounded.Security, tr("Device privacy", "डिवाइस प्राइवेसी"), tr("Notification captures are encrypted locally. Notification access can be revoked at any time from Android Settings.", "नोटिफिकेशन रिकॉर्ड इस डिवाइस पर एन्क्रिप्ट होते हैं। Android Settings से इसकी अनुमति कभी भी बंद की जा सकती है।")) }
         item { ActionRow(Icons.Rounded.NotificationsActive, tr("Notification access", "नोटिफिकेशन एक्सेस"), tr("Review notification access", "नोटिफिकेशन अनुमति देखें"), Aqua) { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
         item { ActionRow(Icons.Rounded.Apps, tr("App permissions", "ऐप अनुमतियाँ"), tr("Manage Android permissions for Recoverly", "Recoverly की Android अनुमतियाँ प्रबंधित करें"), Violet) {
@@ -465,6 +476,19 @@ private fun SettingsScreen(
         )
     }
 }
+@Composable
+private fun CaptureSourceToggle(label: String, preferenceKey: String, context: android.content.Context) {
+    val preferences = remember { context.getSharedPreferences("recoverly_preferences", android.content.Context.MODE_PRIVATE) }
+    var enabled by remember(preferenceKey) { mutableStateOf(preferences.getBoolean(preferenceKey, true)) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = TextPrimary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Switch(checked = enabled, onCheckedChange = {
+            enabled = it
+            preferences.edit().putBoolean(preferenceKey, it).apply()
+        })
+    }
+}
+
 @Composable
 private fun InfoCard(icon: ImageVector, title: String, body: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp)) {
