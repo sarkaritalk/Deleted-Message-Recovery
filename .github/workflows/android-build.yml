@@ -2,9 +2,9 @@ name: Android debug build
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, preview/premium-app-foundation]
   push:
-    branches: [preview/premium-app-foundation]
+    branches: [preview/premium-app-foundation, preview/separate-test-install]
 
 concurrency:
   group: recoverly-preview-${{ github.ref }}
