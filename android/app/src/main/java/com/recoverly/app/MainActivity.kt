@@ -143,6 +143,7 @@ private enum class Tab(val label: String) {
     val context = LocalContext.current
     var records by remember { mutableStateOf(emptyList<CapturedMessage>()) }
     var hasAccess by remember { mutableStateOf(false) }
+    var consentGiven by remember { mutableStateOf(false) }
 
     fun refresh() {
         val component = ComponentName(context, MessageNotificationListener::class.java)
@@ -167,13 +168,32 @@ private enum class Tab(val label: String) {
                 "Allow access to save message text shown in supported app notifications from this point onward. Old messages and hidden previews cannot be recovered.",
                 color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 9.dp)
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Checkbox(
+                    checked = consentGiven,
+                    onCheckedChange = { consentGiven = it },
+                    colors = CheckboxDefaults.colors(checkedColor = Aqua)
+                )
+                Text(
+                    "I understand: Recoverly can read the notification text Android shows for supported apps after I enable access. It stores captured text encrypted on this device. Hidden previews and older messages are not recoverable.",
+                    color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
             Button(
                 onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Violet),
+                enabled = consentGiven,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Violet,
+                    disabledContainerColor = Violet.copy(alpha = .35f)
+                ),
                 shape = RoundedCornerShape(13.dp)
             ) {
-                Text(if (hasAccess) "Review notification access" else "Enable notification access")
+                Text(if (hasAccess) "Review notification access" else "Continue to notification access")
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
