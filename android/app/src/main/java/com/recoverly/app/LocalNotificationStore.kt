@@ -46,6 +46,11 @@ internal class LocalNotificationStore(context: Context) :
         writableDatabase.insert("notifications", null, values)
     }
 
+    /** Permanently removes all locally captured notification records. */
+    fun clearAll() {
+        writableDatabase.delete("notifications", null, null)
+    }
+
     fun latest(limit: Int = 100): List<CapturedMessage> {
         val records = mutableListOf<CapturedMessage>()
         readableDatabase.query(
