@@ -1,5 +1,6 @@
 package com.recoverly.app
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -24,12 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import java.text.DateFormat
 import java.util.Date
 
@@ -74,7 +77,20 @@ private fun RecoverlyApp() {
     val preferences = remember { context.getSharedPreferences("recoverly_preferences", android.content.Context.MODE_PRIVATE) }
     var darkMode by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var hindi by remember { mutableStateOf(preferences.getBoolean("hindi_language", false)) }
-    SideEffect { appDarkMode = darkMode; appHindi = hindi }
+    val window = (context as? Activity)?.window
+    SideEffect {
+        appDarkMode = darkMode
+        appHindi = hindi
+        window?.let {
+            val systemBarColor = (if (darkMode) Color(0xFF0B1020) else Color(0xFFF4F6FB)).toArgb()
+            it.statusBarColor = systemBarColor
+            it.navigationBarColor = systemBarColor
+            WindowCompat.getInsetsController(it, it.decorView).apply {
+                isAppearanceLightStatusBars = !darkMode
+                isAppearanceLightNavigationBars = !darkMode
+            }
+        }
+    }
     var selected by remember { mutableStateOf(Tab.Home) }
     var recoveryArea by remember { mutableStateOf(RecoveryArea.DeletedMessages) }
     MaterialTheme(
