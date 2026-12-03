@@ -188,7 +188,7 @@ private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Uni
         }
         item {
             Text(
-                "IMPORTANT: Recoverly cannot read private WhatsApp databases or bring back messages that were deleted before capture unless a usable backup exists.",
+                tr("IMPORTANT: Recoverly cannot read private WhatsApp databases or bring back messages that were deleted before capture unless a usable backup exists.", "महत्वपूर्ण: Recoverly WhatsApp के निजी डेटाबेस को नहीं पढ़ सकता। पहले से डिलीट मैसेज तभी मिल सकते हैं जब उपयोगी बैकअप उपलब्ध हो।"),
                 color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp)
             )
@@ -300,16 +300,16 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                 Column(Modifier.weight(1f)) {
                     InfoCard(
                         Icons.Rounded.NotificationsActive,
-                        if (area == RecoveryArea.OtherApps) "Other supported app notifications" else "Deleted message capture",
-                        "Recoverly can save visible notification text posted after you enable Notification Access. It cannot fetch old messages from WhatsApp or another app's private database."
+                        if (area == RecoveryArea.OtherApps) tr("Other supported app notifications", "अन्य समर्थित ऐप की नोटिफिकेशन") else tr("Deleted message capture", "डिलीट मैसेज कैप्चर"),
+                        tr("Recoverly can save visible notification text posted after you enable Notification Access. It cannot fetch old messages from WhatsApp or another app's private database.", "Notification Access चालू करने के बाद दिखाई देने वाला टेक्स्ट सेव हो सकता है। पुराने मैसेज निजी डेटाबेस से नहीं निकाले जा सकते।")
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("NOTIFICATION ACCESS", "नोटिफिकेशन एक्सेस"), color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
-                        Text(if (hasAccess) "ENABLED" else "NOT ENABLED", color = if (hasAccess) Aqua else Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(if (hasAccess) tr("ENABLED", "चालू") else tr("NOT ENABLED", "चालू नहीं"), color = if (hasAccess) Aqua else Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        "Supported: WhatsApp, WhatsApp Business, Telegram, Instagram and Messenger. Hidden previews or notifications that contain no message text cannot be saved.",
+                        tr("Supported: WhatsApp, WhatsApp Business, Telegram, Instagram and Messenger. Hidden previews or notifications that contain no message text cannot be saved.", "WhatsApp, WhatsApp Business, Telegram, Instagram और Messenger समर्थित हैं। छिपे प्रीव्यू या बिना टेक्स्ट की नोटिफिकेशन सेव नहीं हो सकतीं।"),
                         color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 7.dp)
                     )
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
@@ -329,8 +329,8 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                     }
                     if (!hasAccess || records.isEmpty()) {
                         EmptyState(
-                            if (!hasAccess) "Access is off" else "Nothing captured yet",
-                            if (!hasAccess) "Enable access above to start saving eligible future notifications." else "Send a test message to this phone from another account, then check the notification."
+                            if (!hasAccess) tr("Access is off", "अनुमति बंद है") else tr("Nothing captured yet", "अभी कुछ कैप्चर नहीं हुआ"),
+                            if (!hasAccess) tr("Enable access above to start saving eligible future notifications.", "आगे की नोटिफिकेशन सेव करने के लिए ऊपर अनुमति चालू करें।") else tr("Send a test message to this phone from another account, then check the notification.", "किसी दूसरे अकाउंट से टेस्ट मैसेज भेजें और उसकी नोटिफिकेशन जाँचें।")
                         )
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -351,20 +351,20 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
             }
             RecoveryArea.WhatsAppChats -> {
                 Column(Modifier.weight(1f)) {
-                    InfoCard(Icons.Rounded.Forum, "Restore a deleted WhatsApp chat", "Use WhatsApp's own Google Drive or local backup restore process. Recoverly will guide you, but it cannot read WhatsApp's private database or bypass end-to-end encryption.")
+                    InfoCard(Icons.Rounded.Forum, tr("Restore a deleted WhatsApp chat", "डिलीट WhatsApp चैट वापस पाएँ"), tr("Use WhatsApp's own Google Drive or local backup restore process. Recoverly will guide you, but it cannot read WhatsApp's private database or bypass end-to-end encryption.", "WhatsApp के अपने Google Drive या लोकल बैकअप से Restore करें। Recoverly मार्गदर्शन करेगा, निजी डेटाबेस या एंड-टू-एंड एन्क्रिप्शन को बायपास नहीं करेगा।"))
                     Spacer(Modifier.height(10.dp))
-                    StepCard("1", "Check backup availability", "In WhatsApp, open Settings → Chats → Chat backup and check the last backup date.")
-                    StepCard("2", "Confirm the correct Google account", "Use the same phone number and Google account that created the backup.")
-                    StepCard("3", "Restore through WhatsApp", "Follow WhatsApp's official restore flow. A backup created after deletion may no longer contain the deleted chat.")
-                    Text("Recoverly direct chat restore is not implemented yet; this screen explains the safe supported route.", color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                    StepCard("1", tr("Check backup availability", "बैकअप उपलब्धता जाँचें"), tr("In WhatsApp, open Settings → Chats → Chat backup and check the last backup date.", "WhatsApp में Settings → Chats → Chat backup खोलें और आखिरी बैकअप की तारीख देखें।"))
+                    StepCard("2", tr("Confirm the correct Google account", "सही Google अकाउंट चुनें"), tr("Use the same phone number and Google account that created the backup.", "वही फोन नंबर और Google अकाउंट इस्तेमाल करें जिससे बैकअप बनाया गया था।"))
+                    StepCard("3", tr("Restore through WhatsApp", "WhatsApp से Restore करें"), tr("Follow WhatsApp's official restore flow. A backup created after deletion may no longer contain the deleted chat.", "WhatsApp के आधिकारिक Restore निर्देशों का पालन करें। डिलीट होने के बाद बना बैकअप उस चैट को शामिल नहीं कर सकता।"))
+                    Text(tr("Recoverly direct chat restore is not implemented yet; this screen explains the safe supported route.", "Recoverly से सीधे चैट Restore करने की सुविधा अभी लागू नहीं है; यहाँ सुरक्षित आधिकारिक तरीका बताया गया है।"), color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
                 }
             }
             RecoveryArea.WhatsAppCalls -> {
                 Column(Modifier.weight(1f)) {
-                    InfoCard(Icons.Rounded.Call, "WhatsApp call history", "WhatsApp call history is separate from your phone's SIM call log. Recoverly cannot currently read WhatsApp's private call database.")
+                    InfoCard(Icons.Rounded.Call, tr("WhatsApp call history", "WhatsApp कॉल हिस्ट्री"), tr("WhatsApp call history is separate from your phone's SIM call log. Recoverly cannot currently read WhatsApp's private call database.", "WhatsApp कॉल हिस्ट्री SIM कॉल लॉग से अलग है। Recoverly अभी WhatsApp के निजी कॉल डेटाबेस को नहीं पढ़ सकता।"))
                     StepCard("Available now", "Preserve future notification details", "If an incoming call creates a visible notification, eligible notification text may be captured; this is not a complete call log.")
                     StepCard("Not available yet", "Deleted WhatsApp call list restore", "This needs an official/exportable backup source. Recoverly will not claim to restore records it cannot access.")
-                    Text("No call recording is captured. Audio recording/recovery is not part of this feature.", color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                    Text(tr("No call recording is captured. Audio recording/recovery is not part of this feature.", "कॉल रिकॉर्डिंग कैप्चर नहीं होती। इस फीचर में ऑडियो रिकॉर्डिंग या रिकवरी शामिल नहीं है।"), color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
                 }
             }
         }
@@ -413,7 +413,7 @@ private fun VaultScreen() {
         StepCard("1", "PIN lock", "Choose a private app PIN with a recovery-safe setup.")
         StepCard("2", "Biometric unlock", "Use Android biometrics where the device supports them.")
         StepCard("3", "Encrypted storage", "Keep selected files and records encrypted on this device.")
-        Text("Do not use this preview as a secure document vault yet.", color = Gold, fontSize = 10.sp)
+        Text(tr("Do not use this preview as a secure document vault yet.", "अभी इस प्रीव्यू को सुरक्षित डॉक्यूमेंट वॉल्ट की तरह इस्तेमाल न करें।"), color = Gold, fontSize = 10.sp)
     }
 }
 
