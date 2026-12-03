@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,11 +31,13 @@ import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 
-private val Night = Color(0xFF101522)
-private val Panel = Color(0xFF1C2639)
-private val Violet = Color(0xFF8769FF)
-private val Aqua = Color(0xFF2BD1D0)
-private val Muted = Color(0xFF9BA8BB)
+private val Night = Color(0xFF0B1020)
+private val Panel = Color(0xFF171F33)
+private val PanelRaised = Color(0xFF202B43)
+private val Violet = Color(0xFF8B70FF)
+private val Aqua = Color(0xFF38D8D0)
+private val Muted = Color(0xFFA2AEC2)
+private val Gold = Color(0xFFF0C879)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,100 +50,177 @@ private enum class Tab(val label: String) {
     Home("Home"), Recover("Recover"), Backup("Backup"), Vault("Vault"), Settings("Settings")
 }
 
-@Composable private fun RecoverlyApp() {
+private enum class RecoveryArea(val title: String, val subtitle: String) {
+    DeletedMessages("Deleted messages", "Capture eligible notification text after setup"),
+    WhatsAppChats("WhatsApp chats", "Restore only from an available WhatsApp backup"),
+    WhatsAppCalls("WhatsApp call history", "Check supported call-log backup options"),
+    OtherApps("Other apps", "Telegram, Instagram and Messenger notifications")
+}
+
+@Composable
+private fun RecoverlyApp() {
     var selected by remember { mutableStateOf(Tab.Home) }
+    var recoveryArea by remember { mutableStateOf(RecoveryArea.DeletedMessages) }
     MaterialTheme(
         colorScheme = darkColorScheme(
             background = Night, surface = Panel, primary = Violet, secondary = Aqua,
             onBackground = Color.White, onSurface = Color.White
         )
     ) {
-        Scaffold(containerColor = Night, bottomBar = { CurvedNavigation(selected) { selected = it } }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp)) {
-                Spacer(Modifier.height(20.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("RECOVERLY  /  PRIVATE SPACE", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
-                        Text(
-                            when (selected) {
-                                Tab.Home -> "Your space,\nin control."
-                                Tab.Recover -> "Message recovery"
-                                Tab.Backup -> "Create a safe backup"
-                                Tab.Vault -> "Your private vault"
-                                Tab.Settings -> "Your preferences"
-                            },
-                            fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(top = 10.dp)
-                        )
-                    }
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(Violet), contentAlignment = Alignment.Center) {
-                        Text("R", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                PrivacyCard()
-                Spacer(Modifier.height(25.dp))
-                Text(if (selected == Tab.Home) "YOUR TOOLKIT" else selected.label.uppercase(), color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(12.dp))
-                when (selected) {
-                    Tab.Home -> HomeTools { selected = it }
-                    Tab.Recover -> RecoveryPanel()
-                    Tab.Backup -> InfoPanel(Icons.Rounded.CloudUpload, "Choose what to protect", "Backup export and restore are the next implementation step. Private records are intended to stay on this device.")
-                    Tab.Vault -> InfoPanel(Icons.Rounded.Lock, "Private by design", "PIN and biometric protection will secure local records. Cloud sync is off by default.")
-                    Tab.Settings -> SettingsPanel()
-                }
+        Scaffold(
+            containerColor = Night,
+            bottomBar = { CurvedNavigation(selected) { selected = it } }
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding)
+                    .padding(horizontal = 20.dp)
+            ) {
                 Spacer(Modifier.height(18.dp))
-                Text("MADE FOR PEACE OF MIND", color = Color(0xFF75839A), fontSize = 9.sp, letterSpacing = 1.7.sp)
+                AppHeader(selected)
+                Spacer(Modifier.height(19.dp))
+                when (selected) {
+                    Tab.Home -> HomeScreen(
+                        onRecover = { recoveryArea = it; selected = Tab.Recover },
+                        onSelect = { selected = it }
+                    )
+                    Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
+                    Tab.Backup -> BackupScreen()
+                    Tab.Vault -> VaultScreen()
+                    Tab.Settings -> SettingsScreen()
+                }
             }
         }
     }
 }
 
-@Composable private fun PrivacyCard() {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Violet.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Shield, null, tint = Color(0xFFB6A5FF))
+@Composable
+private fun AppHeader(tab: Tab) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                .background(Violet.copy(alpha = .18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC2B5FF), modifier = Modifier.size(27.dp))
+            Text("R", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text("RECOVERLY", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 2.sp)
+            Text("PRIVATE DATA • YOUR CONTROL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+        Box(Modifier.clip(CircleShape).background(Panel).padding(horizontal = 11.dp, vertical = 7.dp)) {
+            Text(tab.label.uppercase(), color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(bottom = 18.dp)
+    ) {
+        item {
+            Column {
+                Text("Your space, in control.", color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Keep important records protected and easier to find.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+            }
+        }
+        item { PrivacyStatusCard() }
+        item {
+            SectionHeading("RECOVERY TOOLS", "Choose what you want to recover")
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.NotificationsActive, "Deleted messages", "Notification capture", Violet) { onRecover(RecoveryArea.DeletedMessages) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Forum, "WhatsApp chats", "Backup restore guide", Aqua) { onRecover(RecoveryArea.WhatsAppChats) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Call, "WhatsApp calls", "Call history options", Gold) { onRecover(RecoveryArea.WhatsAppCalls) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Apps, "Other apps", "Telegram & more", Color(0xFFE99AB4)) { onRecover(RecoveryArea.OtherApps) }
+                }
+            }
+        }
+        item { SectionHeading("PROTECT YOUR DATA", "Backup and private storage") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionRow(Icons.Rounded.CloudUpload, "Backup & restore", "Review available backup methods", Aqua) { onSelect(Tab.Backup) }
+                ActionRow(Icons.Rounded.Lock, "Private vault", "PIN and biometric protection setup", Violet) { onSelect(Tab.Vault) }
+                ActionRow(Icons.Rounded.Settings, "App settings", "Permissions, privacy and app controls", Muted) { onSelect(Tab.Settings) }
+            }
+        }
+        item {
+            Text(
+                "IMPORTANT: Recoverly cannot read private WhatsApp databases or bring back messages that were deleted before capture unless a usable backup exists.",
+                color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrivacyStatusCard() {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Aqua.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Shield, null, tint = Aqua)
+        }
+        Column(Modifier.weight(1f).padding(start = 11.dp)) {
             Text("DEVICE PRIVACY", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
-            Text("Encrypted local records", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("Message text is encrypted on this device.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+            Text("Encrypted notification records", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Stored locally on this device", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
-        Box(Modifier.size(7.dp).clip(CircleShape).background(Aqua))
+        Icon(Icons.Rounded.VerifiedUser, null, tint = Aqua, modifier = Modifier.size(20.dp))
     }
 }
 
-@Composable private fun HomeTools(onSelect: (Tab) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ToolCard(Modifier.weight(1f), Icons.Rounded.Notifications, "Messages", "Notification capture", Violet) { onSelect(Tab.Recover) }
-            ToolCard(Modifier.weight(1f), Icons.Rounded.Call, "Call records", "Backup & restore", Aqua) { onSelect(Tab.Backup) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ToolCard(Modifier.weight(1f), Icons.Rounded.Sms, "SMS vault", "Where permitted", Color(0xFFE8BD69)) { onSelect(Tab.Backup) }
-            ToolCard(Modifier.weight(1f), Icons.Rounded.Lock, "Private vault", "PIN & biometrics", Color(0xFFE99AB4)) { onSelect(Tab.Vault) }
-        }
+@Composable
+private fun SectionHeading(title: String, subtitle: String) {
+    Column {
+        Text(title, color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
-@Composable private fun ToolCard(
+@Composable
+private fun ToolCard(
     modifier: Modifier, icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit
 ) {
-    Column(modifier.clip(RoundedCornerShape(17.dp)).background(Panel).clickable(onClick = onClick).padding(15.dp)) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(Panel)
+            .clickable(onClick = onClick).padding(14.dp).heightIn(min = 96.dp)
+    ) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+        }
+        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 11.dp))
         Text(subtitle, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
-@Composable private fun RecoveryPanel() {
+@Composable
+private fun ActionRow(icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel)
+            .clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+    }
+}
+
+@Composable
+private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> Unit) {
     val context = LocalContext.current
     var records by remember { mutableStateOf(emptyList<CapturedMessage>()) }
     var hasAccess by remember { mutableStateOf(false) }
@@ -147,143 +228,269 @@ private enum class Tab(val label: String) {
 
     fun refresh() {
         val component = ComponentName(context, MessageNotificationListener::class.java)
-        val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        hasAccess = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
             ?.contains(component.flattenToString()) == true
-        hasAccess = enabled
-        records = if (enabled) LocalNotificationStore(context).use { it.latest() } else emptyList()
+        records = if (hasAccess) LocalNotificationStore(context).use { it.latest() } else emptyList()
     }
     LaunchedEffect(Unit) { refresh() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(17.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.NotificationsActive, null, tint = Aqua)
-                Text("Notification access", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 9.dp))
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.clip(CircleShape).background(if (hasAccess) Aqua.copy(alpha = .18f) else Violet.copy(alpha = .18f)).padding(horizontal = 9.dp, vertical = 5.dp)) {
-                    Text(if (hasAccess) "Enabled" else "Not enabled", color = if (hasAccess) Aqua else Color(0xFFB6A5FF), fontSize = 10.sp)
+    Column(Modifier.fillMaxSize()) {
+        Text("RECOVERY CENTER", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        Text("Choose a recovery type", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            RecoveryArea.values().forEach { item ->
+                val active = item == area
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                        .background(if (active) Violet.copy(alpha = .25f) else Panel)
+                        .clickable { onAreaChange(item) }.padding(vertical = 10.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        when (item) {
+                            RecoveryArea.DeletedMessages -> "Messages"
+                            RecoveryArea.WhatsAppChats -> "Chats"
+                            RecoveryArea.WhatsAppCalls -> "Calls"
+                            RecoveryArea.OtherApps -> "Other"
+                        },
+                        color = if (active) Color(0xFFD4CBFF) else Muted,
+                        fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                    )
                 }
             }
-            Text(
-                "Allow access to save message text shown in supported app notifications from this point onward. Old messages and hidden previews cannot be recovered.",
-                color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 9.dp)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Checkbox(
-                    checked = consentGiven,
-                    onCheckedChange = { consentGiven = it },
-                    colors = CheckboxDefaults.colors(checkedColor = Aqua)
-                )
-                Text(
-                    "I understand: Recoverly can read the notification text Android shows for supported apps after I enable access. It stores captured text encrypted on this device. Hidden previews and older messages are not recoverable.",
-                    color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-            }
-            Button(
-                onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                enabled = consentGiven,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Violet,
-                    disabledContainerColor = Violet.copy(alpha = .35f)
-                ),
-                shape = RoundedCornerShape(13.dp)
-            ) {
-                Text(if (hasAccess) "Review notification access" else "Continue to notification access")
-            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("RECENT CAPTURED MESSAGES", color = Muted, fontSize = 9.sp, letterSpacing = 1.1.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = { refresh() }) { Text("Refresh", color = Aqua) }
-        }
-        if (!hasAccess) {
-            EmptyState("Access is off", "Enable notification access to begin capturing eligible notifications.")
-        } else if (records.isEmpty()) {
-            EmptyState("Nothing captured yet", "New supported-app notifications may appear here after access is enabled.")
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                items(records, key = { it.id }) { record ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel).padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(record.appName, color = Aqua, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(record.capturedAt)), color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(13.dp))
+        when (area) {
+            RecoveryArea.DeletedMessages, RecoveryArea.OtherApps -> {
+                Column(Modifier.weight(1f)) {
+                    InfoCard(
+                        Icons.Rounded.NotificationsActive,
+                        if (area == RecoveryArea.OtherApps) "Other supported app notifications" else "Deleted message capture",
+                        "Recoverly can save visible notification text posted after you enable Notification Access. It cannot fetch old messages from WhatsApp or another app's private database."
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("NOTIFICATION ACCESS", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                        Text(if (hasAccess) "ENABLED" else "NOT ENABLED", color = if (hasAccess) Aqua else Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "Supported: WhatsApp, WhatsApp Business, Telegram, Instagram and Messenger. Hidden previews or notifications that contain no message text cannot be saved.",
+                        color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 7.dp)
+                    )
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+                        Checkbox(consentGiven, { consentGiven = it }, colors = CheckboxDefaults.colors(checkedColor = Aqua))
+                        Text("I understand what notification access can read and that captured text stays on this device.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                    Button(
+                        onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                        enabled = consentGiven,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Violet, disabledContainerColor = Violet.copy(alpha = .35f)),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text(if (hasAccess) "Review Android access" else "Enable notification access") }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 9.dp)) {
+                        Text("RECENT CAPTURES", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { refresh() }) { Text("Refresh", color = Aqua) }
+                    }
+                    if (!hasAccess || records.isEmpty()) {
+                        EmptyState(
+                            if (!hasAccess) "Access is off" else "Nothing captured yet",
+                            if (!hasAccess) "Enable access above to start saving eligible future notifications." else "Send a test message to this phone from another account, then check the notification."
+                        )
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(records, key = { it.id }) { record ->
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(record.appName, color = Aqua, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(record.capturedAt)), color = Muted, fontSize = 8.sp)
+                                    }
+                                    if (record.title.isNotBlank()) Text(record.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                                    if (record.body.isNotBlank()) Text(record.body, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                                }
+                            }
                         }
-                        if (record.title.isNotBlank()) Text(record.title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-                        if (record.body.isNotBlank()) Text(record.body, color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
             }
+            RecoveryArea.WhatsAppChats -> {
+                Column(Modifier.weight(1f)) {
+                    InfoCard(Icons.Rounded.Forum, "Restore a deleted WhatsApp chat", "Use WhatsApp's own Google Drive or local backup restore process. Recoverly will guide you, but it cannot read WhatsApp's private database or bypass end-to-end encryption.")
+                    Spacer(Modifier.height(10.dp))
+                    StepCard("1", "Check backup availability", "In WhatsApp, open Settings → Chats → Chat backup and check the last backup date.")
+                    StepCard("2", "Confirm the correct Google account", "Use the same phone number and Google account that created the backup.")
+                    StepCard("3", "Restore through WhatsApp", "Follow WhatsApp's official restore flow. A backup created after deletion may no longer contain the deleted chat.")
+                    Text("Recoverly direct chat restore is not implemented yet; this screen explains the safe supported route.", color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                }
+            }
+            RecoveryArea.WhatsAppCalls -> {
+                Column(Modifier.weight(1f)) {
+                    InfoCard(Icons.Rounded.Call, "WhatsApp call history", "WhatsApp call history is separate from your phone's SIM call log. Recoverly cannot currently read WhatsApp's private call database.")
+                    StepCard("Available now", "Preserve future notification details", "If an incoming call creates a visible notification, eligible notification text may be captured; this is not a complete call log.")
+                    StepCard("Not available yet", "Deleted WhatsApp call list restore", "This needs an official/exportable backup source. Recoverly will not claim to restore records it cannot access.")
+                    Text("No call recording is captured. Audio recording/recovery is not part of this feature.", color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                }
+            }
         }
     }
 }
 
-@Composable private fun EmptyState(title: String, body: String) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(18.dp)) {
-        Icon(Icons.Rounded.Inbox, null, tint = Violet, modifier = Modifier.size(25.dp))
-        Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
-        Text(body, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 5.dp))
+@Composable
+private fun BackupScreen() {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+        item {
+            Text("BACKUP CENTER", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("Keep a safe copy", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
+            Text("Choose a data type to see its safe backup method and current support.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+        }
+        item { BackupFeature(Icons.Rounded.Notifications, "Captured messages", "Encrypted local storage is active. Export and restore are planned next.", "LOCAL SAVE ACTIVE", Aqua) }
+        item { BackupFeature(Icons.Rounded.Forum, "WhatsApp chats", "Use WhatsApp's own Chat backup and restore. Recoverly does not copy private chat databases.", "OFFICIAL BACKUP", Violet) }
+        item { BackupFeature(Icons.Rounded.Call, "Phone call logs", "Direct backup requires Android call-log permission and policy review. Not enabled in this build.", "NOT ENABLED", Gold) }
+        item { BackupFeature(Icons.Rounded.Sms, "SMS messages", "SMS backup/restore requires default-SMS or eligible permission handling. Not enabled in this build.", "NOT ENABLED", Gold) }
+        item { BackupFeature(Icons.Rounded.Lock, "Private vault files", "Encrypted vault, PIN/biometric lock and export are planned. Do not store sensitive files here yet.", "IN DEVELOPMENT", Color(0xFFE99AB4)) }
+        item {
+            Text("We show the real status of each feature. No backup or restore action will be marked successful until it has actually completed and been verified.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp))
+        }
     }
 }
 
-@Composable private fun SettingsPanel() {
+@Composable
+private fun BackupFeature(icon: ImageVector, title: String, body: String, status: String, tint: Color) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(14.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = tint)
+        }
+        Column(Modifier.weight(1f).padding(start = 11.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(status, color = tint, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp, modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+}
+
+@Composable
+private fun VaultScreen() {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("PRIVATE VAULT", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        Text("Your private space", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        InfoCard(Icons.Rounded.Lock, "Private by design", "The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.")
+        StepCard("1", "PIN lock", "Choose a private app PIN with a recovery-safe setup.")
+        StepCard("2", "Biometric unlock", "Use Android biometrics where the device supports them.")
+        StepCard("3", "Encrypted storage", "Keep selected files and records encrypted on this device.")
+        Text("Do not use this preview as a secure document vault yet.", color = Gold, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun SettingsScreen() {
     val context = LocalContext.current
-    InfoPanel(Icons.Rounded.Settings, "Permission controls", "Notification access is optional and can be switched off at any time in Android Settings.")
-    OutlinedButton(
-        onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        shape = RoundedCornerShape(13.dp)
-    ) { Text("Open Android notification settings") }
-}
-
-@Composable private fun InfoPanel(icon: ImageVector, title: String, body: String) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(20.dp)) {
-        Icon(icon, null, tint = Violet, modifier = Modifier.size(30.dp))
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-        Text(body, color = Muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("APP SETTINGS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        Text("Privacy & controls", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        InfoCard(Icons.Rounded.Security, "Device privacy", "Notification captures are encrypted locally. Notification access can be revoked at any time from Android Settings.")
+        ActionRow(Icons.Rounded.NotificationsActive, "Notification access", "Review apps allowed to expose notification text", Aqua) {
+            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        ActionRow(Icons.Rounded.Apps, "App permissions", "Android controls sensitive permissions for this app", Violet) {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = android.net.Uri.parse("package:${context.packageName}")
+            }
+            context.startActivity(intent)
+        }
+        ActionRow(Icons.Rounded.Info, "About Recoverly", "Preview build • Version 0.1.0", Muted) { }
+        Text("Security features such as PIN, biometrics, retention controls and full export settings are still being implemented.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
-@Composable private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(88.dp).background(Color.Transparent), contentAlignment = Alignment.BottomCenter) {
+@Composable
+private fun InfoCard(icon: ImageVector, title: String, body: String) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Violet, modifier = Modifier.size(23.dp))
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 9.dp))
+        }
+        Text(body, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 9.dp))
+    }
+}
+
+@Composable
+private fun StepCard(number: String, title: String, body: String) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(25.dp).clip(CircleShape).background(Violet.copy(alpha = .2f)), contentAlignment = Alignment.Center) {
+            Text(number, color = Color(0xFFD3CAFF), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+            Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, body: String) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel).padding(15.dp)) {
+        Icon(Icons.Rounded.Inbox, null, tint = Violet, modifier = Modifier.size(24.dp))
+        Text(title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+private val BackupDockShape = GenericShape { size, _ ->
+    val dipStart = size.width * 0.34f
+    val dipEnd = size.width * 0.66f
+    moveTo(0f, 0f)
+    lineTo(dipStart, 0f)
+    cubicTo(size.width * 0.40f, 0f, size.width * 0.40f, size.height * 0.34f, size.width * 0.50f, size.height * 0.34f)
+    cubicTo(size.width * 0.60f, size.height * 0.34f, size.width * 0.60f, 0f, dipEnd, 0f)
+    lineTo(size.width, 0f)
+    lineTo(size.width, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+@Composable
+private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(91.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxWidth().height(77.dp).clip(BackupDockShape).background(Color(0xFF111A2B))
+        )
         Row(
-            Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp))
-                .background(Color(0xFF0D1421)).padding(horizontal = 8.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround
+            Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 7.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
         ) {
             NavItem(Tab.Home, selected, Icons.Rounded.Home, onSelect)
             NavItem(Tab.Recover, selected, Icons.Rounded.NotificationsActive, onSelect)
-            Spacer(Modifier.width(66.dp))
+            Spacer(Modifier.width(72.dp))
             NavItem(Tab.Vault, selected, Icons.Rounded.Lock, onSelect)
             NavItem(Tab.Settings, selected, Icons.Rounded.Settings, onSelect)
         }
-        Box(Modifier.align(Alignment.TopCenter).offset(y = 1.dp).size(width = 96.dp, height = 38.dp)
-            .clip(RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp)).background(Night))
         Column(
-            Modifier.align(Alignment.TopCenter).offset(y = 0.dp).size(width = 64.dp, height = 72.dp)
-                .clip(RoundedCornerShape(23.dp)).background(Violet).clickable { onSelect(Tab.Backup) },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+            Modifier.align(Alignment.TopCenter).offset(y = 0.dp).size(62.dp)
+                .clip(CircleShape).background(
+                    if (selected == Tab.Backup) Aqua else Violet
+                ).clickable { onSelect(Tab.Backup) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(24.dp))
-            Text("Backup", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(23.dp))
+            Text("Backup", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
 
-@Composable private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) -> Unit) {
+@Composable
+private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) -> Unit) {
     val active = selected == tab
     Column(
-        Modifier.width(58.dp).clip(RoundedCornerShape(12.dp)).clickable { onSelect(tab) }.padding(vertical = 5.dp),
+        Modifier.width(61.dp).clip(RoundedCornerShape(15.dp))
+            .background(if (active) Violet.copy(alpha = .19f) else Color.Transparent)
+            .clickable { onSelect(tab) }.padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, null, tint = if (active) Color(0xFFB7A4FF) else Muted, modifier = Modifier.size(19.dp))
-        Text(tab.label, color = if (active) Color(0xFFB7A4FF) else Muted, fontSize = 8.sp, modifier = Modifier.padding(top = 3.dp))
+        Icon(icon, null, tint = if (active) Color(0xFFC7BAFF) else Muted, modifier = Modifier.size(19.dp))
+        Text(tab.label, color = if (active) Color(0xFFD2C9FF) else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
+        if (active) Box(Modifier.padding(top = 3.dp).size(width = 13.dp, height = 2.dp).clip(CircleShape).background(Aqua))
     }
 }
