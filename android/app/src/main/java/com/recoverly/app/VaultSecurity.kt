@@ -5,6 +5,11 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.UUID
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -59,24 +64,45 @@ internal object VaultSecurity {
     fun saveFile(context: Context, name: String, content: ByteArray) {
         val folder = File(context.filesDir, "private-vault").apply { mkdirs() }
         val safeName = name.substringAfterLast('/').substringAfterLast('\\').take(100).ifBlank { "Private file" }
+        val payload = ByteArrayOutputStream().use { bytes ->
+            DataOutputStream(bytes).use { out ->
+                out.writeUTF(safeName)
+                out.writeInt(content.size)
+                out.write(content)
+            }
+            bytes.toByteArray()
+        }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
-        val encrypted = cipher.doFinal(content)
-        val output = File(folder, "${System.currentTimeMillis()}_${safeName}.rvault")
+        val encrypted = cipher.doFinal(payload)
+        val output = File(folder, "${UUID.randomUUID()}.rvault")
         output.writeBytes(cipher.iv + encrypted)
     }
 
     fun files(context: Context): List<String> =
         File(context.filesDir, "private-vault").listFiles()?.filter { it.isFile }?.map { it.name }?.sortedDescending().orEmpty()
 
-    fun decryptFile(context: Context, storedName: String): ByteArray {
-        val file = File(File(context.filesDir, "private-vault"), storedName)
-        require(file.canonicalPath.startsWith(File(context.filesDir, "private-vault").canonicalPath + File.separator))
+    fun displayName(context: Context, storedName: String): String = decryptPayload(context, storedName).first
+
+    fun decryptFile(context: Context, storedName: String): ByteArray = decryptPayload(context, storedName).second
+
+    private fun decryptPayload(context: Context, storedName: String): Pair<String, ByteArray> {
+        val folder = File(context.filesDir, "private-vault").canonicalFile
+        val file = File(folder, storedName).canonicalFile
+        require(file.parentFile == folder)
         val bytes = file.readBytes()
         require(bytes.size > 28) { "Vault file is damaged." }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-        return cipher.doFinal(bytes.copyOfRange(12, bytes.size))
+        val plain = cipher.doFinal(bytes.copyOfRange(12, bytes.size))
+        DataInputStream(ByteArrayInputStream(plain)).use { input ->
+            val name = input.readUTF()
+            val size = input.readInt()
+            require(size in 0..25_000_000 && size == input.available()) { "Vault file contents are invalid." }
+            val content = ByteArray(size)
+            input.readFully(content)
+            name to content
+        }
     }
 
     fun deleteFile(context: Context, storedName: String) {
