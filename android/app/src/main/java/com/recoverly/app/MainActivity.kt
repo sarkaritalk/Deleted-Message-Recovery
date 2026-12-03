@@ -31,13 +31,17 @@ import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 
-private val Night = Color(0xFF0B1020)
-private val Panel = Color(0xFF171F33)
-private val PanelRaised = Color(0xFF202B43)
-private val Violet = Color(0xFF8B70FF)
-private val Aqua = Color(0xFF38D8D0)
-private val Muted = Color(0xFFA2AEC2)
-private val Gold = Color(0xFFF0C879)
+private var appDarkMode by mutableStateOf(true)
+private var appHindi by mutableStateOf(false)
+private val Night: Color get() = if (appDarkMode) Color(0xFF0B1020) else Color(0xFFF4F6FB)
+private val Panel: Color get() = if (appDarkMode) Color(0xFF171F33) else Color(0xFFFFFFFF)
+private val PanelRaised: Color get() = if (appDarkMode) Color(0xFF202B43) else Color(0xFFE9EDF5)
+private val TextPrimary: Color get() = if (appDarkMode) Color(0xFFF8FAFF) else Color(0xFF172033)
+private val Violet = Color(0xFF7657E8)
+private val Aqua = Color(0xFF087F83)
+private val Muted: Color get() = if (appDarkMode) Color(0xFFA2AEC2) else Color(0xFF596579)
+private val Gold = Color(0xFFB87912)
+private fun tr(english: String, hindi: String): String = if (appHindi) hindi else english
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
