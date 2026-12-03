@@ -95,7 +95,7 @@ internal object VaultSecurity {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
         val plain = cipher.doFinal(bytes.copyOfRange(12, bytes.size))
-        DataInputStream(ByteArrayInputStream(plain)).use { input ->
+        return DataInputStream(ByteArrayInputStream(plain)).use { input ->
             val name = input.readUTF()
             val size = input.readInt()
             require(size in 0..25_000_000 && size == input.available()) { "Vault file contents are invalid." }
