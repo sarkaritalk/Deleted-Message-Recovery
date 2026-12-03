@@ -50,8 +50,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) {
-    Home("Home"), Recover("Recover"), Backup("Backup"), Vault("Vault"), Settings("Settings")
+private enum class Tab { Home, Recover, Backup, Vault, Settings }
+private fun tabLabel(tab: Tab): String = when (tab) {
+    Tab.Home -> tr("Home", "होम")
+    Tab.Recover -> tr("Recover", "रिकवर")
+    Tab.Backup -> tr("Backup", "बैकअप")
+    Tab.Vault -> tr("Vault", "वॉल्ट")
+    Tab.Settings -> tr("Settings", "सेटिंग")
 }
 
 private enum class RecoveryArea(val title: String, val subtitle: String) {
@@ -121,7 +126,7 @@ private fun AppHeader(tab: Tab) {
             Text("PRIVATE DATA • YOUR CONTROL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Box(Modifier.clip(CircleShape).background(Panel).padding(horizontal = 11.dp, vertical = 7.dp)) {
-            Text(tab.label.uppercase(), color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+            Text(tabLabel(tab).uppercase(), color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
         }
     }
 }
