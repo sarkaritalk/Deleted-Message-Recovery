@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
@@ -570,6 +571,7 @@ private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
         }
         Column(
             Modifier.align(Alignment.TopCenter).offset(y = 0.dp).size(62.dp)
+                .shadow(elevation = 13.dp, shape = CircleShape)
                 .clip(CircleShape).background(
                     if (selected == Tab.Backup) Aqua else Violet
                 ).clickable { onSelect(Tab.Backup) },
