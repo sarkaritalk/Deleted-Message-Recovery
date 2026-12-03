@@ -51,7 +51,7 @@ internal object BackupArchive {
         return archive
     }
 
-    fun import(archive: ByteArray, passphrase: CharArray): List<CapturedMessage> {
+    fun restore(archive: ByteArray, passphrase: CharArray): List<CapturedMessage> {
         DataInputStream(ByteArrayInputStream(archive)).use { input ->
             val header = ByteArray(magic.size); input.readFully(header)
             require(header.contentEquals(magic)) { "This is not a Recoverly backup file." }
