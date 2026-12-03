@@ -141,7 +141,7 @@ private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Uni
     ) {
         item {
             Column {
-                Text(tr("Your space, in control.", "आपका डेटा, आपके नियंत्रण में।"), color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Your space, in control.", "आपका डेटा, आपके नियंत्रण में।"), color = TextPrimary, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Text(tr("Keep important records protected and easier to find.", "ज़रूरी रिकॉर्ड सुरक्षित रखें और आसानी से खोजें।"), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
             }
         }
