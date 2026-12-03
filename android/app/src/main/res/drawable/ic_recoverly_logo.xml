@@ -1,0 +1,75 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep navy premium app tile -->
+    <path android:fillColor="#081426"
+        android:pathData="M18,3 L90,3 Q105,3 105,18 L105,90 Q105,105 90,105 L18,105 Q3,105 3,90 L3,18 Q3,3 18,3 Z" />
+
+    <!-- Orb outer rim and glass body -->
+    <path android:fillColor="#102A45" android:strokeColor="#7DD3FC"
+        android:strokeWidth="1.8"
+        android:pathData="M54,12 A36,36 0,1 0,54 84 A36,36 0,1 0,54 12 Z" />
+    <path android:fillColor="#163A5A" android:strokeColor="#D7F0FF"
+        android:strokeAlpha="0.55" android:strokeWidth="1"
+        android:pathData="M54,17 A31,31 0,1 0,54 79 A31,31 0,1 0,54 17 Z" />
+
+    <!-- Call icon -->
+    <path android:fillColor="#DCEBFA"
+        android:pathData="M29.2,32.4 C27.7,30.9 27.7,28.5 29.2,27 L32.3,23.9 C33.5,22.7 35.5,22.8 36.6,24.1 L40.2,28.4 C41.1,29.5 41,31.1 40,32.1 L37.8,34.3 C40.1,38.5 43.5,41.9 47.7,44.2 L49.9,42 C50.9,41 52.5,40.9 53.6,41.8 L57.9,45.4 C59.2,46.5 59.3,48.5 58.1,49.7 L55,52.8 C53.5,54.3 51.1,54.3 49.6,52.8 C40.6,48.7 33.3,41.4 29.2,32.4 Z" />
+
+    <!-- WhatsApp-like chat bubble -->
+    <path android:fillColor="#BFEFE7"
+        android:pathData="M68,24 C61.8,24 56.8,28.8 56.8,34.8 C56.8,37 57.5,39.1 58.7,40.8 L57.5,45.2 L62.1,44 C63.8,45 65.8,45.6 68,45.6 C74.2,45.6 79.2,40.8 79.2,34.8 C79.2,28.8 74.2,24 68,24 Z" />
+    <path android:fillColor="#163A5A"
+        android:pathData="M63.4,29.6 C62.8,29.6 62.4,30.1 62.2,30.7 C61.9,31.4 61.3,32.3 62.3,34.3 C63.3,36.3 65.7,39.3 69.1,40.7 C71.9,41.9 72.5,41.6 73.3,41.4 C74.1,41.2 75.1,40.3 75.3,39.5 C75.5,38.8 75.5,38.2 75.1,38 C74.7,37.8 72.8,36.9 72.4,36.8 C72,36.6 71.7,36.6 71.4,37 C71.1,37.4 70.4,38.2 70.1,38.5 C69.8,38.8 69.5,38.8 69.1,38.6 C68.7,38.4 67.4,37.9 66,36.6 C64.9,35.6 64.2,34.4 64,34 C63.8,33.6 64,33.4 64.2,33.2 L64.9,32.4 C65.1,32.1 65.2,31.9 65.3,31.6 C65.4,31.3 65.4,31.1 65.3,30.9 L64.5,29.8 C64.3,29.6 63.8,29.6 63.4,29.6 Z" />
+
+    <!-- Instagram camera cue -->
+    <path android:fillColor="#DCEBFA"
+        android:pathData="M76,49 L83,49 Q87,49 87,53 L87,60 Q87,64 83,64 L76,64 Q72,64 72,60 L72,53 Q72,49 76,49 Z" />
+    <path android:fillColor="#163A5A"
+        android:pathData="M77,51 L82,51 Q85,51 85,54 L85,59 Q85,62 82,62 L77,62 Q74,62 74,59 L74,54 Q74,51 77,51 Z" />
+    <path android:fillColor="#DCEBFA"
+        android:pathData="M79.5,53.2 A2.8,2.8 0,1 0,79.5 58.8 A2.8,2.8 0,1 0,79.5 53.2 Z" />
+    <path android:fillColor="#DCEBFA"
+        android:pathData="M83.4,51.8 A0.9,0.9 0,1 0,83.4 53.6 A0.9,0.9 0,1 0,83.4 51.8 Z" />
+
+    <!-- Recovery ring around deleted item -->
+    <path android:fillColor="#00000000" android:strokeColor="#5EEAD4"
+        android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M39,61 C41,54 47,50 54,50 C59,50 63,52 66,55" />
+    <path android:fillColor="#5EEAD4"
+        android:pathData="M63,49 L70,55 L61,57 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#5EEAD4"
+        android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M69,65 C67,72 61,76 54,76 C49,76 45,74 42,71" />
+    <path android:fillColor="#5EEAD4"
+        android:pathData="M45,77 L38,71 L47,69 Z" />
+
+    <!-- Deleted item / restore bin -->
+    <path android:fillColor="#E8F1FA"
+        android:pathData="M48,57 L60,57 L59,69 Q59,71 57,71 L51,71 Q49,71 49,69 Z" />
+    <path android:fillColor="#AFC4D8"
+        android:pathData="M46,55 L62,55 L62,57 L46,57 Z" />
+    <path android:fillColor="#E8F1FA"
+        android:pathData="M51,52 L57,52 L58,54 L50,54 Z" />
+    <path android:fillColor="#163A5A"
+        android:pathData="M52,59 L53.5,59 L53.5,68 L52,68 Z M56,59 L57.5,59 L57.5,68 L56,68 Z" />
+
+    <!-- SMS bubble -->
+    <path android:fillColor="#5BB9F5"
+        android:pathData="M38,78 L70,78 Q74,78 74,82 L74,88 Q74,92 70,92 L48,92 L42,97 L43,92 L38,92 Q34,92 34,88 L34,82 Q34,78 38,78 Z" />
+    <path android:fillColor="#F5FAFF"
+        android:pathData="M41,83 L67,83 L67,85 L41,85 Z M41,87 L62,87 L62,89 L41,89 Z" />
+
+    <!-- Smartphone base -->
+    <path android:fillColor="#0B1C30" android:strokeColor="#9BB8D1"
+        android:strokeWidth="1.5"
+        android:pathData="M17,92 L91,92 Q96,92 96,97 L96,99 Q96,102 92,102 L16,102 Q12,102 12,99 L12,97 Q12,92 17,92 Z" />
+    <path android:fillColor="#244B6B"
+        android:pathData="M20,94 L88,94 Q92,94 92,97 L92,98 L16,98 L16,97 Q16,94 20,94 Z" />
+    <path android:fillColor="#7DD3FC"
+        android:pathData="M47,99 L61,99 L61,100.5 L47,100.5 Z" />
+</vector>
