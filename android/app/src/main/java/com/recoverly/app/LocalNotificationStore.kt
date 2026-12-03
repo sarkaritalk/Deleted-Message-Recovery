@@ -51,6 +51,29 @@ internal class LocalNotificationStore(context: Context) :
         writableDatabase.delete("notifications", null, null)
     }
 
+    fun exportAll(): List<CapturedMessage> = latest(100000)
+
+    /** Imports only after the archive has been authenticated and decrypted. */
+    fun importRecords(records: List<CapturedMessage>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            records.forEach { row ->
+                val values = ContentValues().apply {
+                    put("app_name", row.appName)
+                    put("package_name", "restored")
+                    put("captured_at", row.capturedAt)
+                    put("title_enc", LocalRecordCrypto.encrypt(row.title))
+                    put("body_enc", LocalRecordCrypto.encrypt(row.body))
+                }
+                db.insert("notifications", null, values)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun latest(limit: Int = 100): List<CapturedMessage> {
         val records = mutableListOf<CapturedMessage>()
         readableDatabase.query(
