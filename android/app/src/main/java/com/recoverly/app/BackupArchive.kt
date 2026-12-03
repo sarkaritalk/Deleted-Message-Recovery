@@ -15,6 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 internal object BackupArchive {
     private val magic = "RLYBACKUP1".toByteArray(Charsets.US_ASCII)
     private const val ITERATIONS = 210_000
+    private const val MAX_ARCHIVE_BYTES = 50_000_000
 
     fun export(records: List<CapturedMessage>, passphrase: CharArray): ByteArray {
         require(passphrase.size >= 8) { "Use at least 8 characters for the backup password." }
@@ -36,7 +37,7 @@ internal object BackupArchive {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val encrypted = cipher.doFinal(payloadBytes)
-        return ByteArrayOutputStream().use { bytes ->
+        val archive = ByteArrayOutputStream().use { bytes ->
             DataOutputStream(bytes).use { out ->
                 out.write(magic)
                 out.writeInt(ITERATIONS)
@@ -46,6 +47,8 @@ internal object BackupArchive {
             }
             bytes.toByteArray()
         }
+        require(archive.size <= MAX_ARCHIVE_BYTES) { "Backup is too large to export safely." }
+        return archive
     }
 
     fun import(archive: ByteArray, passphrase: CharArray): List<CapturedMessage> {
@@ -59,7 +62,7 @@ internal object BackupArchive {
             val ivLength = input.readInt(); require(ivLength == 12)
             val iv = ByteArray(ivLength); input.readFully(iv)
             val encryptedLength = input.readInt()
-            require(encryptedLength in 16..20_000_000) { "Backup file size is invalid." }
+            require(encryptedLength in 16..MAX_ARCHIVE_BYTES) { "Backup file size is invalid." }
             val encrypted = ByteArray(encryptedLength); input.readFully(encrypted)
             require(input.available() == 0) { "Backup file contains unexpected trailing data." }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
