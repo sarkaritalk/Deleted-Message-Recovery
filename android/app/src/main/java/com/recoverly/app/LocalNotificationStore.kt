@@ -36,6 +36,26 @@ internal class LocalNotificationStore(context: Context) :
     }
 
     fun save(appName: String, packageName: String, capturedAt: Long, title: String, body: String) {
+        // NotificationListenerService may receive repeated updates for the same notification.
+        // Compare the small set sharing the same package/timestamp after decrypting locally.
+        val duplicate = readableDatabase.query(
+            "notifications",
+            arrayOf("title_enc", "body_enc"),
+            "package_name=? AND captured_at=?",
+            arrayOf(packageName, capturedAt.toString()),
+            null, null, null, "20"
+        ).use { cursor ->
+            var found = false
+            while (cursor.moveToNext() && !found) {
+                val savedTitle = runCatching { LocalRecordCrypto.decrypt(cursor.getString(0)) }.getOrNull()
+                val savedBody = runCatching { LocalRecordCrypto.decrypt(cursor.getString(1)) }.getOrNull()
+                found = savedTitle == title && savedBody == body
+            }
+            found
+        }
+        if (duplicate) return
+
+        val db = writableDatabase
         val values = ContentValues().apply {
             put("app_name", appName)
             put("package_name", packageName)
@@ -43,7 +63,16 @@ internal class LocalNotificationStore(context: Context) :
             put("title_enc", LocalRecordCrypto.encrypt(title))
             put("body_enc", LocalRecordCrypto.encrypt(body))
         }
-        writableDatabase.insert("notifications", null, values)
+        db.insert("notifications", null, values)
+
+        // Keep storage bounded without running a full cleanup on every notification.
+        val count = db.compileStatement("SELECT COUNT(*) FROM notifications").simpleQueryForLong()
+        if (count > 10_000 && count % 100L == 0L) {
+            db.execSQL(
+                "DELETE FROM notifications WHERE id NOT IN " +
+                    "(SELECT id FROM notifications ORDER BY captured_at DESC, id DESC LIMIT 10000)"
+            )
+        }
     }
 
     /** Permanently removes all locally captured notification records. */
