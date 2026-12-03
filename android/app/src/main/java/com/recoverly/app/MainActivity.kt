@@ -473,6 +473,7 @@ private fun BackupScreen() {
                     showImportDialog = false
                     runCatching {
                         val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } } ?: error("Could not read backup file.")
+                        require(bytes.size <= 50_000_000) { "Backup file is too large." }
                         val restored = BackupArchive.import(bytes, password)
                         val added = LocalNotificationStore(context).use { it.importRecords(restored) }
                         status = tr("Restore completed: ${added} new records added.", "Restore पूरा हुआ: ${added} नए रिकॉर्ड जोड़े गए।")
@@ -513,6 +514,7 @@ private fun VaultScreen() {
     val addFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && unlocked) runCatching {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Could not read selected file.")
+            require(bytes.size <= 25_000_000) { "Vault files must be 25 MB or smaller." }
             val name = uri.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/') ?: "Private file"
             VaultSecurity.saveFile(context, name, bytes)
             files = VaultSecurity.files(context)
