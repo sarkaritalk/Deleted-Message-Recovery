@@ -851,12 +851,14 @@ private fun EmptyState(title: String, body: String) {
 }
 
 private val BackupDockShape = GenericShape { size, _ ->
+    // Deep, rounded floating-button cradle: keep a visible gap below the Backup button.
     val dipStart = size.width * 0.34f
     val dipEnd = size.width * 0.66f
+    val dipDepth = size.height * 0.70f
     moveTo(0f, 0f)
     lineTo(dipStart, 0f)
-    cubicTo(size.width * 0.40f, 0f, size.width * 0.40f, size.height * 0.34f, size.width * 0.50f, size.height * 0.34f)
-    cubicTo(size.width * 0.60f, size.height * 0.34f, size.width * 0.60f, 0f, dipEnd, 0f)
+    cubicTo(size.width * 0.405f, 0f, size.width * 0.405f, dipDepth, size.width * 0.50f, dipDepth)
+    cubicTo(size.width * 0.595f, dipDepth, size.width * 0.595f, 0f, dipEnd, 0f)
     lineTo(size.width, 0f)
     lineTo(size.width, size.height)
     lineTo(0f, size.height)
