@@ -368,6 +368,9 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                     Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://faq.whatsapp.com/481135090640375/"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Violet), shape = RoundedCornerShape(12.dp)) {
                         Text(tr("Open official WhatsApp backup guide", "WhatsApp की आधिकारिक बैकअप गाइड खोलें"), fontSize = 11.sp)
                     }
+                    OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://faq.whatsapp.com/618575946635920/?cms_platform=android&locale=en_US"))) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                        Text(tr("Open official WhatsApp restore guide", "WhatsApp की आधिकारिक Restore गाइड खोलें"), fontSize = 11.sp)
+                    }
                     OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://support.google.com/android/answer/14669513"))) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
                         Text(tr("Android phone-to-phone transfer guide", "Android फोन ट्रांसफर गाइड"), fontSize = 11.sp)
                     }
