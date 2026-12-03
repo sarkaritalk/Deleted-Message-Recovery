@@ -6,6 +6,10 @@ on:
   push:
     branches: [preview/premium-app-foundation]
 
+concurrency:
+  group: recoverly-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
