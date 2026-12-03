@@ -1,0 +1,66 @@
+package com.recoverly.app
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+internal data class CapturedMessage(
+    val id: Long,
+    val appName: String,
+    val capturedAt: Long,
+    val title: String,
+    val body: String
+)
+
+/** Local-only store. Message text is encrypted before it is written to SQLite. */
+internal class LocalNotificationStore(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, "recoverly_local.db", null, 1) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                app_name TEXT NOT NULL,
+                package_name TEXT NOT NULL,
+                captured_at INTEGER NOT NULL,
+                title_enc TEXT NOT NULL,
+                body_enc TEXT NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_notifications_time ON notifications(captured_at DESC)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Keep existing records; schema migrations will be added with future versions.
+    }
+
+    fun save(appName: String, packageName: String, capturedAt: Long, title: String, body: String) {
+        val values = ContentValues().apply {
+            put("app_name", appName)
+            put("package_name", packageName)
+            put("captured_at", capturedAt)
+            put("title_enc", LocalRecordCrypto.encrypt(title))
+            put("body_enc", LocalRecordCrypto.encrypt(body))
+        }
+        writableDatabase.insert("notifications", null, values)
+    }
+
+    fun latest(limit: Int = 100): List<CapturedMessage> {
+        val records = mutableListOf<CapturedMessage>()
+        readableDatabase.query(
+            "notifications",
+            arrayOf("id", "app_name", "captured_at", "title_enc", "body_enc"),
+            null, null, null, null, "captured_at DESC", limit.toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val title = runCatching { LocalRecordCrypto.decrypt(cursor.getString(3)) }.getOrDefault("Protected message")
+                val body = runCatching { LocalRecordCrypto.decrypt(cursor.getString(4)) }.getOrDefault("This record could not be opened on this device.")
+                records += CapturedMessage(
+                    cursor.getLong(0), cursor.getString(1), cursor.getLong(2), title, body
+                )
+            }
+        }
+        return records
+    }
+}
