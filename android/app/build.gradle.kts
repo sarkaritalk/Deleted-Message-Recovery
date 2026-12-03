@@ -34,10 +34,9 @@ android {
 
     buildTypes {
         debug {
-            // Install preview builds alongside any existing Recoverly install.
-            // This avoids overwriting user data when the local debug signing key differs.
-            applicationIdSuffix = ".preview"
-            versionNameSuffix = "-preview"
+            // Keep the test build separate from the existing Recoverly preview app.
+            applicationIdSuffix = ".preview.test"
+            versionNameSuffix = "-preview-test"
         }
         release {
             signingConfig = signingConfigs.getByName("release")

@@ -5,10 +5,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +30,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -282,14 +286,43 @@ private fun SectionHeading(title: String, subtitle: String) {
 private fun ToolCard(
     modifier: Modifier, icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit
 ) {
-    val pulse = rememberInfiniteTransition(label = "tool-icon-pulse")
-    val iconScale by pulse.animateFloat(0.97f, 1.04f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "tool-icon-scale")
+    val motion = rememberInfiniteTransition(label = "recovery-tool-icon-motion")
+    val bellTilt by motion.animateFloat(-11f, 11f, infiniteRepeatable(tween(520, delayMillis = 650), RepeatMode.Reverse), label = "bell-tilt")
+    val chatLift by motion.animateFloat(0f, -3f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "chat-lift")
+    val callTilt by motion.animateFloat(-7f, 7f, infiniteRepeatable(tween(420, delayMillis = 900), RepeatMode.Reverse), label = "call-tilt")
+    val appsTilt by motion.animateFloat(-3f, 3f, infiniteRepeatable(tween(1500), RepeatMode.Reverse), label = "apps-tilt")
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) .975f else 1f, tween(130), label = "tool-card-press")
+    val iconRotation = when (icon) {
+        Icons.Rounded.NotificationsActive -> bellTilt
+        Icons.Rounded.Call -> callTilt
+        Icons.Rounded.Apps -> appsTilt
+        else -> 0f
+    }
+    val iconLift = if (icon == Icons.Rounded.Forum) chatLift else 0f
+    val iconScale = if (icon == Icons.Rounded.Forum) 1.035f else 1f
+    val cardTint = if (appDarkMode) tint.copy(alpha = .085f) else tint.copy(alpha = .055f)
     Column(
-        modifier.animateContentSize().clip(RoundedCornerShape(18.dp)).background(Panel)
-            .clickable(onClick = onClick).padding(14.dp).heightIn(min = 96.dp)
+        modifier.animateContentSize().graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .clip(RoundedCornerShape(19.dp)).background(Panel)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(14.dp).heightIn(min = 96.dp)
     ) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
+                .background(tint.copy(alpha = if (appDarkMode) .19f else .12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon, null, tint = tint,
+                modifier = Modifier.size(20.dp).graphicsLayer {
+                    rotationZ = iconRotation
+                    translationY = iconLift
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+            )
         }
         Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 11.dp))
         Text(subtitle, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
@@ -818,12 +851,14 @@ private fun EmptyState(title: String, body: String) {
 }
 
 private val BackupDockShape = GenericShape { size, _ ->
+    // Deep, rounded floating-button cradle: keep a visible gap below the Backup button.
     val dipStart = size.width * 0.34f
     val dipEnd = size.width * 0.66f
+    val dipDepth = size.height * 0.70f
     moveTo(0f, 0f)
     lineTo(dipStart, 0f)
-    cubicTo(size.width * 0.40f, 0f, size.width * 0.40f, size.height * 0.34f, size.width * 0.50f, size.height * 0.34f)
-    cubicTo(size.width * 0.60f, size.height * 0.34f, size.width * 0.60f, 0f, dipEnd, 0f)
+    cubicTo(size.width * 0.405f, 0f, size.width * 0.405f, dipDepth, size.width * 0.50f, dipDepth)
+    cubicTo(size.width * 0.595f, dipDepth, size.width * 0.595f, 0f, dipEnd, 0f)
     lineTo(size.width, 0f)
     lineTo(size.width, size.height)
     lineTo(0f, size.height)
@@ -832,6 +867,11 @@ private val BackupDockShape = GenericShape { size, _ ->
 
 @Composable
 private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
+    val backupMotion = rememberInfiniteTransition(label = "backup-dock-motion")
+    val uploadLift by backupMotion.animateFloat(1f, -3f, infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "backup-upload-lift")
+    val backupInteraction = remember { MutableInteractionSource() }
+    val backupPressed by backupInteraction.collectIsPressedAsState()
+    val backupScale by animateFloatAsState(if (backupPressed) .91f else 1f, tween(120), label = "backup-button-press")
     Box(Modifier.fillMaxWidth().height(91.dp), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier.fillMaxWidth().height(77.dp).clip(BackupDockShape).background(Panel)
@@ -844,19 +884,20 @@ private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
             NavItem(Tab.Home, selected, Icons.Rounded.Home, onSelect)
             NavItem(Tab.Recover, selected, Icons.Rounded.NotificationsActive, onSelect)
             Spacer(Modifier.width(72.dp))
-            NavItem(Tab.Vault, selected, Icons.Rounded.Lock, onSelect)
+            NavItem(Tab.Vault, selected, if (selected == Tab.Vault) Icons.Rounded.LockOpen else Icons.Rounded.Lock, onSelect)
             NavItem(Tab.Settings, selected, Icons.Rounded.Settings, onSelect)
         }
         Column(
             Modifier.align(Alignment.TopCenter).offset(y = 0.dp).size(62.dp)
-                .shadow(elevation = 13.dp, shape = CircleShape)
+                .graphicsLayer { scaleX = backupScale; scaleY = backupScale }
+                .shadow(elevation = if (backupPressed) 5.dp else 13.dp, shape = CircleShape)
                 .clip(CircleShape).background(
                     if (selected == Tab.Backup) Aqua else Violet
-                ).clickable { onSelect(Tab.Backup) },
+                ).clickable(interactionSource = backupInteraction, indication = null) { onSelect(Tab.Backup) },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(23.dp))
+            Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(23.dp).graphicsLayer { translationY = uploadLift })
             Text(tr("Backup", "बैकअप"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
@@ -865,10 +906,15 @@ private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
 @Composable
 private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) -> Unit) {
     val active = selected == tab
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) .91f else 1f, tween(110), label = "nav-item-press")
     Column(
-        Modifier.width(61.dp).clip(RoundedCornerShape(15.dp))
+        Modifier.width(61.dp).graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .clip(RoundedCornerShape(15.dp))
             .background(if (active) Violet.copy(alpha = .19f) else Color.Transparent)
-            .clickable { onSelect(tab) }.padding(vertical = 7.dp),
+            .clickable(interactionSource = interaction, indication = null) { onSelect(tab) }
+            .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, null, tint = if (active) Violet else Muted, modifier = Modifier.size(19.dp))
