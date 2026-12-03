@@ -189,8 +189,8 @@ private fun PrivacyStatusCard() {
             Icon(Icons.Rounded.Shield, null, tint = Aqua)
         }
         Column(Modifier.weight(1f).padding(start = 11.dp)) {
-            Text("DEVICE PRIVACY", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
-            Text("Encrypted notification records", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(tr("DEVICE PRIVACY", "डिवाइस प्राइवेसी"), color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+            Text(tr("Encrypted notification records", "एन्क्रिप्टेड नोटिफिकेशन रिकॉर्ड"), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             Text(tr("Stored locally on this device", "इस डिवाइस पर सुरक्षित"), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Icon(Icons.Rounded.VerifiedUser, null, tint = Aqua, modifier = Modifier.size(20.dp))
@@ -201,7 +201,7 @@ private fun PrivacyStatusCard() {
 private fun SectionHeading(title: String, subtitle: String) {
     Column {
         Text(title, color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(subtitle, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -216,7 +216,7 @@ private fun ToolCard(
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
         }
-        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 11.dp))
+        Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 11.dp))
         Text(subtitle, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -230,7 +230,7 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String, tint: 
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
@@ -254,7 +254,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
 
     Column(Modifier.fillMaxSize()) {
         Text(tr("RECOVERY CENTER", "रिकवरी सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-        Text("Choose a recovery type", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
+        Text(tr("Choose a recovery type", "रिकवरी का प्रकार चुनें"), color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
             RecoveryArea.values().forEach { item ->
                 val active = item == area
@@ -297,7 +297,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                     )
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
                         Checkbox(consentGiven, { consentGiven = it }, colors = CheckboxDefaults.colors(checkedColor = Aqua))
-                        Text("I understand what notification access can read and that captured text stays on this device.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                        Text(tr("I understand what notification access can read and that captured text stays on this device.", "मैं समझता/समझती हूँ कि नोटिफिकेशन एक्सेस क्या पढ़ सकता है और कैप्चर किया गया टेक्स्ट इसी डिवाइस पर रहेगा।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 10.dp))
                     }
                     Button(
                         onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
@@ -305,10 +305,10 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Violet, disabledContainerColor = Violet.copy(alpha = .35f)),
                         shape = RoundedCornerShape(13.dp)
-                    ) { Text(if (hasAccess) "Review Android access" else "Enable notification access") }
+                    ) { Text(if (hasAccess) tr("Review Android access", "Android अनुमति देखें") else tr("Enable notification access", "नोटिफिकेशन अनुमति चालू करें")) }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 9.dp)) {
                         Text(tr("RECENT CAPTURES", "हाल के कैप्चर"), color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { refresh() }) { Text("Refresh", color = Aqua) }
+                        TextButton(onClick = { refresh() }) { Text(tr("Refresh", "रिफ्रेश"), color = Aqua) }
                     }
                     if (!hasAccess || records.isEmpty()) {
                         EmptyState(
@@ -324,7 +324,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                                         Spacer(Modifier.weight(1f))
                                         Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(record.capturedAt)), color = Muted, fontSize = 8.sp)
                                     }
-                                    if (record.title.isNotBlank()) Text(record.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                                    if (record.title.isNotBlank()) Text(record.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                                     if (record.body.isNotBlank()) Text(record.body, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
                                 }
                             }
@@ -359,8 +359,8 @@ private fun BackupScreen() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
         item {
             Text(tr("BACKUP CENTER", "बैकअप सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-            Text("Keep a safe copy", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
-            Text("Choose a data type to see its safe backup method and current support.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+            Text(tr("Keep a safe copy", "अपना सुरक्षित बैकअप रखें"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
+            Text(tr("Choose a data type to see its safe backup method and current support.", "बैकअप का तरीका और उपलब्ध स्थिति देखने के लिए डेटा चुनें।"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
         item { BackupFeature(Icons.Rounded.Notifications, "Captured messages", "Encrypted local storage is active. Export and restore are planned next.", "LOCAL SAVE ACTIVE", Aqua) }
         item { BackupFeature(Icons.Rounded.Forum, "WhatsApp chats", "Use WhatsApp's own Chat backup and restore. Recoverly does not copy private chat databases.", "OFFICIAL BACKUP", Violet) }
@@ -380,7 +380,7 @@ private fun BackupFeature(icon: ImageVector, title: String, body: String, status
             Icon(icon, null, tint = tint)
         }
         Column(Modifier.weight(1f).padding(start = 11.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
             Text(status, color = tint, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp, modifier = Modifier.padding(top = 7.dp))
         }
@@ -391,7 +391,7 @@ private fun BackupFeature(icon: ImageVector, title: String, body: String, status
 private fun VaultScreen() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("PRIVATE VAULT", "प्राइवेट वॉल्ट"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-        Text("Your private space", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        Text(tr("Your private space", "आपकी निजी जगह"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
         InfoCard(Icons.Rounded.Lock, "Private by design", "The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.")
         StepCard("1", "PIN lock", "Choose a private app PIN with a recovery-safe setup.")
         StepCard("2", "Biometric unlock", "Use Android biometrics where the device supports them.")
@@ -452,7 +452,7 @@ private fun InfoCard(icon: ImageVector, title: String, body: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = Violet, modifier = Modifier.size(23.dp))
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 9.dp))
+            Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 9.dp))
         }
         Text(body, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 9.dp))
     }
@@ -465,7 +465,7 @@ private fun StepCard(number: String, title: String, body: String) {
             Text(number, color = Color(0xFFD3CAFF), fontWeight = FontWeight.Bold, fontSize = 10.sp)
         }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
             Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 3.dp))
         }
     }
@@ -475,7 +475,7 @@ private fun StepCard(number: String, title: String, body: String) {
 private fun EmptyState(title: String, body: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel).padding(15.dp)) {
         Icon(Icons.Rounded.Inbox, null, tint = Violet, modifier = Modifier.size(24.dp))
-        Text(title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
         Text(body, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -519,7 +519,7 @@ private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(23.dp))
-            Text("Backup", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Backup", color = TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
