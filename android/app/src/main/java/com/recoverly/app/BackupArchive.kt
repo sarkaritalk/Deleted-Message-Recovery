@@ -1,6 +1,5 @@
 package com.recoverly.app
 
-import android.util.Base64
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -92,6 +91,7 @@ internal object BackupArchive {
             SecretKeySpec(raw, "AES")
         } finally {
             spec.clearPassword()
+            passphrase.fill('\\u0000')
         }
     }
 }
