@@ -2,11 +2,6 @@ name: Android release bundle
 
 on:
   workflow_dispatch:
-  push:
-    branches: [preview/premium-app-foundation]
-    paths:
-      - "android/**"
-      - ".github/workflows/android-release.yml"
 
 permissions:
   contents: read
