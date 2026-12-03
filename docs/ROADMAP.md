@@ -8,10 +8,13 @@
 - [ ] Build and test on physical devices
 
 ## Stage 2 — Android permission-led capture
-- [ ] Notification Access onboarding and explanation
-- [ ] Notification listener with supported-app filtering
-- [ ] Encrypted local database and date/number search
-- [ ] Permission status, empty states, and redacted-notification handling
+- [x] Notification Access onboarding and explanation
+- [x] Notification listener for WhatsApp, WhatsApp Business, Telegram, Instagram, and Messenger package IDs
+- [x] Encrypt captured notification title/body with Android Keystore AES-GCM before local SQLite storage
+- [x] Recovery screen with permission status, refresh, and recent captured records
+- [ ] Device test across Android versions and supported app notification formats
+- [ ] Add deduplication, deletion controls, retention settings, and robust database migrations
+- [ ] Validate redacted notifications, grouped notifications, and app-specific privacy behavior
 
 ## Stage 3 — Backup and private vault
 - [ ] User-selected backup/export format
@@ -30,3 +33,5 @@
 ## Stage 5 — iOS feasibility
 - [ ] Limit scope to iOS APIs and App Store rules
 - [ ] No cross-app notification, SMS, call-log, or private-chat recovery claims
+
+> Implementation note: notification capture stores only notification title/body exposed by Android for the supported package IDs, after the user explicitly enables Notification Access. It does not read private app databases or recover notifications/messages from before access was enabled.
