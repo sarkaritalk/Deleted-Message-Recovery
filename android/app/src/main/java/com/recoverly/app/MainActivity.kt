@@ -584,9 +584,10 @@ private fun VaultScreen() {
             item { Text(tr("ENCRYPTED FILES ON THIS DEVICE", "इस डिवाइस की एन्क्रिप्टेड फाइलें"), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
             if (files.isEmpty()) item { EmptyState(tr("Your vault is empty", "आपका Vault खाली है"), tr("Add a file to encrypt and store it privately on this device.", "फाइल जोड़ें; वह इस डिवाइस पर एन्क्रिप्ट होकर निजी रूप से सेव होगी।")) }
             items(files, key = { it }) { file ->
+                val displayName = remember(file) { runCatching { VaultSecurity.displayName(context, file) }.getOrDefault(tr("Protected file", "सुरक्षित फाइल")) }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.InsertDriveFile, null, tint = Aqua)
-                    Text(VaultSecurity.displayName(context, file), color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
+                    Text(displayName, color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
                     IconButton(onClick = { exportName = file; exportFileLauncher.launch(VaultSecurity.displayName(context, file)) }) { Icon(Icons.Rounded.FileDownload, tr("Export", "Export"), tint = Aqua) }
                     IconButton(onClick = { VaultSecurity.deleteFile(context, file); files = VaultSecurity.files(context) }) { Icon(Icons.Rounded.Delete, tr("Delete", "मिटाएँ"), tint = Gold) }
                 }
