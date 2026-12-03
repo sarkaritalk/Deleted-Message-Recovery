@@ -13,7 +13,7 @@ class BackupArchiveTest {
     @Test
     fun exportAndImportRoundTrip() {
         val archive = BackupArchive.export(records, "strong-passphrase".toCharArray())
-        val restored = BackupArchive.import(archive, "strong-passphrase".toCharArray())
+        val restored = BackupArchive.restore(archive, "strong-passphrase".toCharArray())
         assertEquals(records.map { listOf(it.appName, it.capturedAt, it.title, it.body) },
             restored.map { listOf(it.appName, it.capturedAt, it.title, it.body) })
     }
@@ -22,7 +22,7 @@ class BackupArchiveTest {
     fun wrongPasswordIsRejected() {
         val archive = BackupArchive.export(records, "correct-passphrase".toCharArray())
         assertThrows(Exception::class.java) {
-            BackupArchive.import(archive, "incorrect-passphrase".toCharArray())
+            BackupArchive.restore(archive, "incorrect-passphrase".toCharArray())
         }
     }
 
@@ -31,7 +31,7 @@ class BackupArchiveTest {
         val archive = BackupArchive.export(records, "strong-passphrase".toCharArray())
         archive[archive.lastIndex] = (archive.last().toInt() xor 0x01).toByte()
         assertThrows(Exception::class.java) {
-            BackupArchive.import(archive, "strong-passphrase".toCharArray())
+            BackupArchive.restore(archive, "strong-passphrase".toCharArray())
         }
     }
 }
