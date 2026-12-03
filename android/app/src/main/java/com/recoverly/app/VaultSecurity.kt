@@ -38,9 +38,21 @@ internal object VaultSecurity {
         val saltText = prefs.getString("pin_salt", null) ?: return false
         val hashText = prefs.getString("pin_hash", null) ?: return false
         return try {
+            val now = System.currentTimeMillis()
+            val lockedUntil = prefs.getLong("pin_locked_until", 0L)
+            check(now >= lockedUntil) { "Too many incorrect PIN attempts. Try again in ${((lockedUntil - now + 999) / 1000).coerceAtLeast(1)} seconds." }
             val expected = Base64.decode(hashText, Base64.NO_WRAP)
             val actual = derive(pin, Base64.decode(saltText, Base64.NO_WRAP))
-            java.security.MessageDigest.isEqual(expected, actual)
+            val matches = java.security.MessageDigest.isEqual(expected, actual)
+            if (matches) {
+                prefs.edit().putInt("pin_failed_attempts", 0).putLong("pin_locked_until", 0L).apply()
+            } else {
+                val attempts = prefs.getInt("pin_failed_attempts", 0) + 1
+                val editor = prefs.edit().putInt("pin_failed_attempts", attempts)
+                if (attempts >= 5) editor.putInt("pin_failed_attempts", 0).putLong("pin_locked_until", now + 30_000L)
+                editor.apply()
+            }
+            matches
         } finally { pin.fill('\u0000') }
     }
 
