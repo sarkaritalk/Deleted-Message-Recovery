@@ -1,7 +1,14 @@
 package com.recoverly.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -113,7 +120,17 @@ private fun RecoverlyApp() {
         }
     }
     var selected by remember { mutableStateOf(Tab.Home) }
+    val backStack = remember { mutableStateListOf<Tab>() }
     var recoveryArea by remember { mutableStateOf(RecoveryArea.DeletedMessages) }
+    fun navigateTo(tab: Tab) {
+        if (selected != tab) {
+            backStack.add(selected)
+            selected = tab
+        }
+    }
+    BackHandler(enabled = backStack.isNotEmpty()) {
+        selected = backStack.removeAt(backStack.lastIndex)
+    }
     MaterialTheme(
         colorScheme = if (darkMode) darkColorScheme(
             background = Night, surface = Panel, primary = Violet, secondary = Aqua,
@@ -125,7 +142,7 @@ private fun RecoverlyApp() {
     ) {
         Scaffold(
             containerColor = Night,
-            bottomBar = { CurvedNavigation(selected) { selected = it } }
+            bottomBar = { CurvedNavigation(selected, ::navigateTo) }
         ) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding)
@@ -137,8 +154,8 @@ private fun RecoverlyApp() {
                 AnimatedContent(targetState = selected, label = "recoverly-screen-transition") { screen ->
                     when (screen) {
                         Tab.Home -> HomeScreen(
-                            onRecover = { recoveryArea = it; selected = Tab.Recover },
-                            onSelect = { selected = it }
+                            onRecover = { recoveryArea = it; navigateTo(Tab.Recover) },
+                            onSelect = { navigateTo(it) }
                         )
                         Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
                         Tab.Backup -> BackupScreen()
@@ -191,11 +208,11 @@ private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Uni
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.NotificationsActive, tr("Deleted messages", "डिलीट मैसेज"), tr("Notification capture", "नोटिफिकेशन कैप्चर"), Violet) { onRecover(RecoveryArea.DeletedMessages) }
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.Forum, tr("WhatsApp chats", "व्हाट्सऐप चैट"), tr("Backup restore guide", "बैकअप से रिस्टोर"), Aqua) { onRecover(RecoveryArea.WhatsAppChats) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.NotificationsActive, tr("Deleted messages", "डिलीट मैसेज"), tr("Notification capture", "नोटिफिकेशन कैप्चर"), Color(0xFF7657E8)) { onRecover(RecoveryArea.DeletedMessages) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Forum, tr("WhatsApp chats", "व्हाट्सऐप चैट"), tr("Backup restore guide", "बैकअप से रिस्टोर"), Color(0xFF25D366)) { onRecover(RecoveryArea.WhatsAppChats) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.Call, tr("WhatsApp calls", "व्हाट्सऐप कॉल"), tr("Call history options", "कॉल हिस्ट्री विकल्प"), Gold) { onRecover(RecoveryArea.WhatsAppCalls) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Call, tr("WhatsApp calls", "व्हाट्सऐप कॉल"), tr("Call history options", "कॉल हिस्ट्री विकल्प"), Color(0xFF25D366)) { onRecover(RecoveryArea.WhatsAppCalls) }
                     ToolCard(Modifier.weight(1f), Icons.Rounded.Apps, tr("Other apps", "अन्य ऐप"), tr("Telegram & more", "टेलीग्राम और अन्य"), Color(0xFFE99AB4)) { onRecover(RecoveryArea.OtherApps) }
                 }
             }
@@ -232,7 +249,9 @@ private fun PrivacyStatusCard() {
             Text(tr("Encrypted notification records", "एन्क्रिप्टेड नोटिफिकेशन रिकॉर्ड"), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             Text(tr("Stored locally on this device", "इस डिवाइस पर सुरक्षित"), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
-        Icon(Icons.Rounded.VerifiedUser, null, tint = Aqua, modifier = Modifier.size(20.dp))
+        val pulse = rememberInfiniteTransition(label = "privacy-check-pulse")
+        val checkScale by pulse.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "privacy-check-scale")
+        Icon(Icons.Rounded.VerifiedUser, null, tint = Aqua, modifier = Modifier.size(20.dp).graphicsLayer { scaleX = checkScale; scaleY = checkScale })
     }
 }
 
@@ -248,12 +267,14 @@ private fun SectionHeading(title: String, subtitle: String) {
 private fun ToolCard(
     modifier: Modifier, icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit
 ) {
+    val pulse = rememberInfiniteTransition(label = "tool-icon-pulse")
+    val iconScale by pulse.animateFloat(0.97f, 1.04f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "tool-icon-scale")
     Column(
         modifier.animateContentSize().clip(RoundedCornerShape(18.dp)).background(Panel)
             .clickable(onClick = onClick).padding(14.dp).heightIn(min = 96.dp)
     ) {
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
         }
         Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 11.dp))
         Text(subtitle, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
@@ -262,17 +283,20 @@ private fun ToolCard(
 
 @Composable
 private fun ActionRow(icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit) {
+    val motion = rememberInfiniteTransition(label = "action-row-motion")
+    val arrowShift by motion.animateFloat(0f, 3f, infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "action-arrow-shift")
+    val settingsRotation by motion.animateFloat(0f, if (icon == Icons.Rounded.Settings) 360f else 0f, infiniteRepeatable(tween(6500), RepeatMode.Restart), label = "settings-icon-rotation")
     Row(
         Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(15.dp)).background(Panel)
             .clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp).graphicsLayer { rotationZ = settingsRotation })
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
-        Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+        Icon(Icons.Rounded.ChevronRight, null, tint = Muted, modifier = Modifier.graphicsLayer { translationX = arrowShift })
     }
 }
 
@@ -310,7 +334,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                             RecoveryArea.WhatsAppCalls -> tr("Calls", "कॉल")
                             RecoveryArea.OtherApps -> tr("Other", "अन्य")
                         },
-                        color = if (active) Color(0xFFD4CBFF) else Muted,
+                        color = if (active) (if (appDarkMode) Color(0xFFD4CBFF) else Color(0xFF4B35A8)) else Muted,
                         fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                     )
                 }
@@ -756,9 +780,11 @@ private fun CaptureSourceToggle(label: String, preferenceKey: String, context: a
 
 @Composable
 private fun InfoCard(icon: ImageVector, title: String, body: String) {
+    val pulse = rememberInfiniteTransition(label = "info-icon-pulse")
+    val iconScale by pulse.animateFloat(0.96f, 1.06f, infiniteRepeatable(tween(1250), RepeatMode.Reverse), label = "info-icon-scale")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Violet, modifier = Modifier.size(23.dp))
+            Icon(icon, null, tint = if (icon == Icons.Rounded.Call || icon == Icons.Rounded.Forum) Color(0xFF25D366) else Violet, modifier = Modifier.size(23.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
             Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 9.dp))
         }
         Text(body, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 9.dp))
@@ -843,6 +869,6 @@ private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) 
     ) {
         Icon(icon, null, tint = if (active) Violet else Muted, modifier = Modifier.size(19.dp))
         Text(tabLabel(tab), color = if (active) Violet else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
-        if (active) Box(Modifier.padding(top = 3.dp).size(width = 13.dp, height = 2.dp).clip(CircleShape).background(Aqua))
+        if (active) Box(Modifier.padding(top = 3.dp).size(width = 19.dp, height = 3.dp).clip(CircleShape).background(Aqua))
     }
 }
