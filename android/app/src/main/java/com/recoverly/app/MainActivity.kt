@@ -474,8 +474,8 @@ private fun BackupScreen() {
                     runCatching {
                         val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } } ?: error("Could not read backup file.")
                         val restored = BackupArchive.import(bytes, password)
-                        LocalNotificationStore(context).use { it.importRecords(restored) }
-                        status = tr("Restore completed: ${restored.size} records added.", "Restore पूरा हुआ: ${restored.size} रिकॉर्ड जोड़े गए।")
+                        val added = LocalNotificationStore(context).use { it.importRecords(restored) }
+                        status = tr("Restore completed: ${added} new records added.", "Restore पूरा हुआ: ${added} नए रिकॉर्ड जोड़े गए।")
                     }.onFailure { status = it.message ?: tr("Restore failed. Check the password and file.", "Restore असफल हुआ। पासवर्ड और फाइल जाँचें।") }
                     importPassword = ""; pendingImport = null
                 }) { Text(tr("Restore", "Restore")) }
