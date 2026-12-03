@@ -63,11 +63,10 @@ internal class LocalNotificationStore(context: Context) :
             put("title_enc", LocalRecordCrypto.encrypt(title))
             put("body_enc", LocalRecordCrypto.encrypt(body))
         }
-        db.insert("notifications", null, values)
+        val insertedId = db.insert("notifications", null, values)
 
-        // Keep storage bounded without running a full cleanup on every notification.
-        val count = db.compileStatement("SELECT COUNT(*) FROM notifications").simpleQueryForLong()
-        if (count > 10_000 && count % 100L == 0L) {
+        // Use the monotonic row ID as a lightweight cleanup cadence; avoid a full COUNT scan per event.
+        if (insertedId > 10_000L && insertedId % 100L == 0L) {
             db.execSQL(
                 "DELETE FROM notifications WHERE id NOT IN " +
                     "(SELECT id FROM notifications ORDER BY captured_at DESC, id DESC LIMIT 10000)"
