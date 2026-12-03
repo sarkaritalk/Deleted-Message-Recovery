@@ -149,7 +149,7 @@ private fun RecoverlyApp() {
                     .padding(horizontal = 20.dp)
             ) {
                 Spacer(Modifier.height(18.dp))
-                AppHeader(selected)
+                AppHeader(selected, darkMode) { value -> darkMode = value; preferences.edit().putBoolean("dark_mode", value).apply() }
                 Spacer(Modifier.height(19.dp))
                 AnimatedContent(targetState = selected, label = "recoverly-screen-transition") { screen ->
                     when (screen) {
@@ -160,7 +160,7 @@ private fun RecoverlyApp() {
                         Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
                         Tab.Backup -> BackupScreen()
                         Tab.Vault -> VaultScreen()
-                        Tab.Settings -> SettingsScreen(darkMode, hindi, { value -> darkMode = value; preferences.edit().putBoolean("dark_mode", value).apply() }, { value -> hindi = value; preferences.edit().putBoolean("hindi_language", value).apply() })
+                        Tab.Settings -> SettingsScreen(hindi) { value -> hindi = value; preferences.edit().putBoolean("hindi_language", value).apply() }
                     }
                 }
             }
@@ -169,7 +169,7 @@ private fun RecoverlyApp() {
 }
 
 @Composable
-private fun AppHeader(tab: Tab) {
+private fun AppHeader(tab: Tab, darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
@@ -184,6 +184,21 @@ private fun AppHeader(tab: Tab) {
         }
         Box(Modifier.clip(CircleShape).background(Panel).padding(horizontal = 11.dp, vertical = 7.dp)) {
             Text(tabLabel(tab).uppercase(), color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+        }
+        if (tab == Tab.Home) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(PanelRaised)
+                    .clickable { onDarkModeChange(!darkMode) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (darkMode) "☀" else "☾",
+                    color = if (darkMode) Color(0xFFFFD166) else Violet,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -691,9 +706,7 @@ private fun VaultScreen() {
 
 @Composable
 private fun SettingsScreen(
-    darkMode: Boolean,
     hindi: Boolean,
-    onDarkModeChange: (Boolean) -> Unit,
     onLanguageChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -705,15 +718,6 @@ private fun SettingsScreen(
         }
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Appearance", "दिखावट"), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(tr("Dark mode", "डार्क मोड"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
-                    }
-                    Switch(checked = darkMode, onCheckedChange = onDarkModeChange)
-                }
-                Text(if (darkMode) tr("Midnight dark theme is active", "मिडनाइट डार्क थीम चालू है") else tr("Clean light theme is active", "क्लीन लाइट थीम चालू है"), color = Muted, fontSize = 10.sp)
-                Divider(color = Muted.copy(alpha = .2f))
                 Text(tr("App language", "ऐप की भाषा"), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f).clickable { onLanguageChange(false) }, verticalAlignment = Alignment.CenterVertically) {
