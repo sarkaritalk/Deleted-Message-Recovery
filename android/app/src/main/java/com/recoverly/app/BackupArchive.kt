@@ -52,7 +52,9 @@ internal object BackupArchive {
     }
 
     fun restore(archive: ByteArray, passphrase: CharArray): List<CapturedMessage> {
-        DataInputStream(ByteArrayInputStream(archive)).use { input ->
+        require(archive.size in 1..MAX_ARCHIVE_BYTES) { "Backup file size is invalid." }
+        require(passphrase.size >= 8) { "Enter the backup password." }
+        return DataInputStream(ByteArrayInputStream(archive)).use { input ->
             val header = ByteArray(magic.size); input.readFully(header)
             require(header.contentEquals(magic)) { "This is not a Recoverly backup file." }
             val iterations = input.readInt()
