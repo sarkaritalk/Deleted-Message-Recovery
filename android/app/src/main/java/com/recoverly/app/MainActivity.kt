@@ -408,6 +408,7 @@ private fun SettingsScreen(
     onLanguageChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    var showClearDialog by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item {
             Text(tr("APP SETTINGS", "ऐप सेटिंग"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
@@ -443,8 +444,25 @@ private fun SettingsScreen(
             val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { data = android.net.Uri.parse("package:" + context.packageName) }
             context.startActivity(intent)
         } }
+        item { ActionRow(Icons.Rounded.DeleteSweep, tr("Clear captured history", "कैप्चर हिस्ट्री मिटाएँ"), tr("Permanently delete locally saved notification records", "इस डिवाइस पर सेव नोटिफिकेशन रिकॉर्ड हमेशा के लिए मिटाएँ"), Gold) { showClearDialog = true } }
         item { ActionRow(Icons.Rounded.Info, tr("About Recoverly", "Recoverly के बारे में"), tr("Preview build • Version 0.1.0", "प्रीव्यू बिल्ड • संस्करण 0.1.0"), Muted) { } }
-        item { Text(tr("More security controls, backup retention, export and biometric settings will appear as those features are implemented and tested.", "अतिरिक्त सुरक्षा नियंत्रण, बैकअप अवधि, एक्सपोर्ट और बायोमेट्रिक सेटिंग उनके लागू और टेस्ट होने पर उपलब्ध होंगी।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp) }
+        item { Text(tr("Message records are stored locally in encrypted form. Clearing history cannot be undone.", "मैसेज रिकॉर्ड इस डिवाइस पर एन्क्रिप्टेड रूप में सेव होते हैं। हिस्ट्री मिटाने के बाद उसे वापस नहीं लाया जा सकता।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp) }
+    }
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text(tr("Delete captured history?", "कैप्चर हिस्ट्री मिटाएँ?")) },
+            text = { Text(tr("All notification records saved by Recoverly on this device will be permanently deleted.", "Recoverly द्वारा इस डिवाइस पर सेव किए गए सभी नोटिफिकेशन रिकॉर्ड हमेशा के लिए मिट जाएँगे।")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    LocalNotificationStore(context).use { it.clearAll() }
+                    showClearDialog = false
+                }) { Text(tr("Delete", "मिटाएँ"), color = Gold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) { Text(tr("Cancel", "रद्द करें")) }
+            }
+        )
     }
 }
 @Composable
@@ -519,7 +537,7 @@ private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Icon(Icons.Rounded.CloudUpload, null, tint = Color.White, modifier = Modifier.size(23.dp))
-            Text("Backup", color = TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Backup", "बैकअप"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
