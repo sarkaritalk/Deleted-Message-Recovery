@@ -429,7 +429,7 @@ private fun BackupScreen() {
                             ?: error("Could not create the backup file.")
                     }
                 }
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 status = result.fold(
                     { tr("Encrypted backup exported successfully.", "एन्क्रिप्टेड बैकअप सफलतापूर्वक सेव हुआ।") },
                     { it.message ?: tr("Export failed.", "Export असफल हुआ।") }
@@ -514,7 +514,7 @@ private fun BackupScreen() {
                                 require(bytes.size <= 50_000_000) { "Backup file is too large." }
                                 val restored = BackupArchive.restore(bytes, password)
                                 LocalNotificationStore(context).use { it.importRecords(restored) }
-                            }.also { password.fill('\\u0000') }
+                            }.also { password.fill('\u0000') }
                         }
                         status = result.fold(
                             { added -> tr("Restore completed: ${added} new records added.", "Restore पूरा हुआ: ${added} नए रिकॉर्ड जोड़े गए।") },
