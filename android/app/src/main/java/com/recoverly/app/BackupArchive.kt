@@ -91,7 +91,7 @@ internal object BackupArchive {
             SecretKeySpec(raw, "AES")
         } finally {
             spec.clearPassword()
-            passphrase.fill('\\u0000')
+            passphrase.fill('\u0000')
         }
     }
 }
