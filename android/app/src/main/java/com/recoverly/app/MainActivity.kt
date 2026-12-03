@@ -123,7 +123,7 @@ private fun AppHeader(tab: Tab) {
             Image(painter = painterResource(id = R.drawable.ic_recoverly_logo), contentDescription = "Recoverly shield logo", modifier = Modifier.size(38.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text("RECOVERLY", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 2.sp)
+            Text("RECOVERLY", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 2.sp)
             Text(tr("PRIVATE DATA • YOUR CONTROL", "निजी डेटा • आपका नियंत्रण"), color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Box(Modifier.clip(CircleShape).background(Panel).padding(horizontal = 11.dp, vertical = 7.dp)) {
@@ -141,8 +141,8 @@ private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Uni
     ) {
         item {
             Column {
-                Text("Your space, in control.", color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Keep important records protected and easier to find.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+                Text(tr("Your space, in control.", "आपका डेटा, आपके नियंत्रण में।"), color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Keep important records protected and easier to find.", "ज़रूरी रिकॉर्ड सुरक्षित रखें और आसानी से खोजें।"), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
             }
         }
         item { PrivacyStatusCard() }
@@ -534,7 +534,7 @@ private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) 
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, null, tint = if (active) Violet else Muted, modifier = Modifier.size(19.dp))
-        Text(tab.label, color = if (active) Violet else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
+        Text(tabLabel(tab), color = if (active) Violet else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
         if (active) Box(Modifier.padding(top = 3.dp).size(width = 13.dp, height = 2.dp).clip(CircleShape).background(Aqua))
     }
 }
