@@ -23,11 +23,17 @@ class MessageNotificationListener : NotificationListenerService() {
         if ((notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val extras = notification.extras ?: return
-        val title = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val title = (
+            extras.getCharSequence(android.app.Notification.EXTRA_TITLE)
+                ?: extras.getCharSequence(android.app.Notification.EXTRA_CONVERSATION_TITLE)
+            )?.toString()?.trim().orEmpty()
+        val textLines = extras.getCharSequenceArray(android.app.Notification.EXTRA_TEXT_LINES)
+            ?.joinToString("\n") { it.toString() }
         val body = (
             extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(android.app.Notification.EXTRA_TEXT)
-            )?.toString()?.trim().orEmpty()
+            )?.toString()?.trim().takeUnless { it.isNullOrBlank() }
+            ?: textLines?.trim().orEmpty()
 
         if (title.isBlank() && body.isBlank()) return
         runCatching {
