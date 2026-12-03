@@ -63,12 +63,20 @@ private enum class RecoveryArea(val title: String, val subtitle: String) {
 
 @Composable
 private fun RecoverlyApp() {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("recoverly_preferences", android.content.Context.MODE_PRIVATE) }
+    var darkMode by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
+    var hindi by remember { mutableStateOf(preferences.getBoolean("hindi_language", false)) }
+    SideEffect { appDarkMode = darkMode; appHindi = hindi }
     var selected by remember { mutableStateOf(Tab.Home) }
     var recoveryArea by remember { mutableStateOf(RecoveryArea.DeletedMessages) }
     MaterialTheme(
-        colorScheme = darkColorScheme(
+        colorScheme = if (darkMode) darkColorScheme(
             background = Night, surface = Panel, primary = Violet, secondary = Aqua,
-            onBackground = Color.White, onSurface = Color.White
+            onBackground = TextPrimary, onSurface = TextPrimary
+        ) else lightColorScheme(
+            background = Night, surface = Panel, primary = Violet, secondary = Aqua,
+            onBackground = TextPrimary, onSurface = TextPrimary
         )
     ) {
         Scaffold(
@@ -90,7 +98,7 @@ private fun RecoverlyApp() {
                     Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
                     Tab.Backup -> BackupScreen()
                     Tab.Vault -> VaultScreen()
-                    Tab.Settings -> SettingsScreen()
+                    Tab.Settings -> SettingsScreen(darkMode, hindi, { value -> darkMode = value; preferences.edit().putBoolean("dark_mode", value).apply() }, { value -> hindi = value; preferences.edit().putBoolean("hindi_language", value).apply() })
                 }
             }
         }
@@ -106,7 +114,7 @@ private fun AppHeader(tab: Tab) {
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC2B5FF), modifier = Modifier.size(27.dp))
-            Text("R", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            Text("R", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.sp)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text("RECOVERLY", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 2.sp)
@@ -457,7 +465,7 @@ private val BackupDockShape = GenericShape { size, _ ->
 private fun CurvedNavigation(selected: Tab, onSelect: (Tab) -> Unit) {
     Box(Modifier.fillMaxWidth().height(91.dp), contentAlignment = Alignment.BottomCenter) {
         Box(
-            Modifier.fillMaxWidth().height(77.dp).clip(BackupDockShape).background(Color(0xFF111A2B))
+            Modifier.fillMaxWidth().height(77.dp).clip(BackupDockShape).background(Panel)
         )
         Row(
             Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 7.dp, vertical = 8.dp),
