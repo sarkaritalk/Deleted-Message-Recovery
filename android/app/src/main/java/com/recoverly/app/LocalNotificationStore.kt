@@ -54,7 +54,7 @@ internal class LocalNotificationStore(context: Context) :
     fun exportAll(): List<CapturedMessage> = latest(100000)
 
     /** Imports only after the archive has been authenticated and decrypted. */
-    fun importRecords(records: List<CapturedMessage>) {
+    fun importRecords(records: List<CapturedMessage>): Int {
         val known = latest(100000).map { "${it.appName}| ${it.capturedAt}| ${it.title}| ${it.body}" }.toHashSet()
         val newRecords = records.filter { known.add("${it.appName}| ${it.capturedAt}| ${it.title}| ${it.body}") }
         val db = writableDatabase
@@ -74,6 +74,7 @@ internal class LocalNotificationStore(context: Context) :
         } finally {
             db.endTransaction()
         }
+        return newRecords.size
     }
 
     fun latest(limit: Int = 100): List<CapturedMessage> {
