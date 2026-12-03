@@ -2,6 +2,7 @@ package com.recoverly.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupArchiveTest {
@@ -30,6 +31,25 @@ class BackupArchiveTest {
     fun modifiedArchiveIsRejected() {
         val archive = BackupArchive.export(records, "strong-passphrase".toCharArray())
         archive[archive.lastIndex] = (archive.last().toInt() xor 0x01).toByte()
+        assertThrows(Exception::class.java) {
+            BackupArchive.restore(archive, "strong-passphrase".toCharArray())
+        }
+    }
+
+    @Test
+    fun passphrasesAreClearedAfterCryptographicUse() {
+        val exportPassword = "strong-passphrase".toCharArray()
+        val archive = BackupArchive.export(records, exportPassword)
+        assertTrue(exportPassword.all { it == '\u0000' })
+
+        val restorePassword = "strong-passphrase".toCharArray()
+        BackupArchive.restore(archive, restorePassword)
+        assertTrue(restorePassword.all { it == '\u0000' })
+    }
+
+    @Test
+    fun trailingArchiveDataIsRejected() {
+        val archive = BackupArchive.export(records, "strong-passphrase".toCharArray()) + byteArrayOf(0x01)
         assertThrows(Exception::class.java) {
             BackupArchive.restore(archive, "strong-passphrase".toCharArray())
         }
