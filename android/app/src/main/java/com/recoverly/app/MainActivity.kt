@@ -543,7 +543,8 @@ private fun VaultScreen() {
             }
             item {
                 OutlinedButton(onClick = {
-                    if (activity == null) { message = tr("Biometric unlock is unavailable here.", "यहाँ बायोमेट्रिक अनलॉक उपलब्ध नहीं है।") }
+                    if (!VaultSecurity.hasPin(context)) { message = tr("Create a vault PIN first, then enable biometric unlock.", "पहले Vault PIN बनाएँ, फिर बायोमेट्रिक अनलॉक करें।"); pinDialog = true }
+                    else if (activity == null) { message = tr("Biometric unlock is unavailable here.", "यहाँ बायोमेट्रिक अनलॉक उपलब्ध नहीं है।") }
                     else {
                         val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
                         if (BiometricManager.from(context).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
