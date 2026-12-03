@@ -19,6 +19,8 @@ class MessageNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null || sbn.packageName == packageName) return
         val appName = supportedApps[sbn.packageName] ?: return
+        val preferences = getSharedPreferences("recoverly_preferences", MODE_PRIVATE)
+        if (!preferences.getBoolean("capture_${sbn.packageName}", true)) return
         val notification = sbn.notification ?: return
         if ((notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0) return
 
