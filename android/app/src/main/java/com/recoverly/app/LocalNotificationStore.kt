@@ -55,10 +55,12 @@ internal class LocalNotificationStore(context: Context) :
 
     /** Imports only after the archive has been authenticated and decrypted. */
     fun importRecords(records: List<CapturedMessage>) {
+        val known = latest(100000).map { "${it.appName}| ${it.capturedAt}| ${it.title}| ${it.body}" }.toHashSet()
+        val newRecords = records.filter { known.add("${it.appName}| ${it.capturedAt}| ${it.title}| ${it.body}") }
         val db = writableDatabase
         db.beginTransaction()
         try {
-            records.forEach { row ->
+            newRecords.forEach { row ->
                 val values = ContentValues().apply {
                     put("app_name", row.appName)
                     put("package_name", "restored")
