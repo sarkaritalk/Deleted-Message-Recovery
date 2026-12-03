@@ -147,26 +147,26 @@ private fun HomeScreen(onRecover: (RecoveryArea) -> Unit, onSelect: (Tab) -> Uni
         }
         item { PrivacyStatusCard() }
         item {
-            SectionHeading("RECOVERY TOOLS", "Choose what you want to recover")
+            SectionHeading(tr("RECOVERY TOOLS", "रिकवरी टूल्स"), tr("Choose what you want to recover", "चुनें कि क्या रिकवर करना है"))
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.NotificationsActive, "Deleted messages", "Notification capture", Violet) { onRecover(RecoveryArea.DeletedMessages) }
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.Forum, "WhatsApp chats", "Backup restore guide", Aqua) { onRecover(RecoveryArea.WhatsAppChats) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.NotificationsActive, tr("Deleted messages", "डिलीट मैसेज"), tr("Notification capture", "नोटिफिकेशन कैप्चर"), Violet) { onRecover(RecoveryArea.DeletedMessages) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Forum, tr("WhatsApp chats", "व्हाट्सऐप चैट"), tr("Backup restore guide", "बैकअप से रिस्टोर"), Aqua) { onRecover(RecoveryArea.WhatsAppChats) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.Call, "WhatsApp calls", "Call history options", Gold) { onRecover(RecoveryArea.WhatsAppCalls) }
-                    ToolCard(Modifier.weight(1f), Icons.Rounded.Apps, "Other apps", "Telegram & more", Color(0xFFE99AB4)) { onRecover(RecoveryArea.OtherApps) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Call, tr("WhatsApp calls", "व्हाट्सऐप कॉल"), tr("Call history options", "कॉल हिस्ट्री विकल्प"), Gold) { onRecover(RecoveryArea.WhatsAppCalls) }
+                    ToolCard(Modifier.weight(1f), Icons.Rounded.Apps, tr("Other apps", "अन्य ऐप"), tr("Telegram & more", "टेलीग्राम और अन्य"), Color(0xFFE99AB4)) { onRecover(RecoveryArea.OtherApps) }
                 }
             }
         }
-        item { SectionHeading("PROTECT YOUR DATA", "Backup and private storage") }
+        item { SectionHeading(tr("PROTECT YOUR DATA", "अपना डेटा सुरक्षित रखें"), tr("Backup and private storage", "बैकअप और निजी स्टोरेज")) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionRow(Icons.Rounded.CloudUpload, "Backup & restore", "Review available backup methods", Aqua) { onSelect(Tab.Backup) }
-                ActionRow(Icons.Rounded.Lock, "Private vault", "PIN and biometric protection setup", Violet) { onSelect(Tab.Vault) }
-                ActionRow(Icons.Rounded.Settings, "App settings", "Permissions, privacy and app controls", Muted) { onSelect(Tab.Settings) }
+                ActionRow(Icons.Rounded.CloudUpload, tr("Backup & restore", "बैकअप और रिस्टोर"), tr("Review available backup methods", "उपलब्ध बैकअप तरीके देखें"), Aqua) { onSelect(Tab.Backup) }
+                ActionRow(Icons.Rounded.Lock, tr("Private vault", "प्राइवेट वॉल्ट"), tr("PIN and biometric protection setup", "PIN और बायोमेट्रिक सुरक्षा सेटअप"), Violet) { onSelect(Tab.Vault) }
+                ActionRow(Icons.Rounded.Settings, tr("App settings", "ऐप सेटिंग"), tr("Permissions, privacy and app controls", "अनुमति, प्राइवेसी और ऐप नियंत्रण"), Muted) { onSelect(Tab.Settings) }
             }
         }
         item {
@@ -266,10 +266,10 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                 ) {
                     Text(
                         when (item) {
-                            RecoveryArea.DeletedMessages -> "Messages"
-                            RecoveryArea.WhatsAppChats -> "Chats"
-                            RecoveryArea.WhatsAppCalls -> "Calls"
-                            RecoveryArea.OtherApps -> "Other"
+                            RecoveryArea.DeletedMessages -> tr("Messages", "मैसेज")
+                            RecoveryArea.WhatsAppChats -> tr("Chats", "चैट")
+                            RecoveryArea.WhatsAppCalls -> tr("Calls", "कॉल")
+                            RecoveryArea.OtherApps -> tr("Other", "अन्य")
                         },
                         color = if (active) Color(0xFFD4CBFF) else Muted,
                         fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
@@ -533,8 +533,8 @@ private fun NavItem(tab: Tab, selected: Tab, icon: ImageVector, onSelect: (Tab) 
             .clickable { onSelect(tab) }.padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, null, tint = if (active) Color(0xFFC7BAFF) else Muted, modifier = Modifier.size(19.dp))
-        Text(tab.label, color = if (active) Color(0xFFD2C9FF) else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
+        Icon(icon, null, tint = if (active) Violet else Muted, modifier = Modifier.size(19.dp))
+        Text(tab.label, color = if (active) Violet else Muted, fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(top = 3.dp))
         if (active) Box(Modifier.padding(top = 3.dp).size(width = 13.dp, height = 2.dp).clip(CircleShape).background(Aqua))
     }
 }
