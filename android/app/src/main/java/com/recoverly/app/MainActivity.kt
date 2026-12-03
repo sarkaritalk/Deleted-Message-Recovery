@@ -1,5 +1,10 @@
 package com.recoverly.app
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
@@ -48,6 +53,7 @@ import java.util.Date
 
 private var appDarkMode by mutableStateOf(true)
 private var appHindi by mutableStateOf(false)
+private var appResumeTick by mutableStateOf(0)
 private val Night: Color get() = if (appDarkMode) Color(0xFF0B1020) else Color(0xFFF4F6FB)
 private val Panel: Color get() = if (appDarkMode) Color(0xFF171F33) else Color(0xFFFFFFFF)
 private val PanelRaised: Color get() = if (appDarkMode) Color(0xFF202B43) else Color(0xFFE9EDF5)
@@ -62,6 +68,11 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { RecoverlyApp() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        appResumeTick++
     }
 }
 
@@ -123,15 +134,17 @@ private fun RecoverlyApp() {
                 Spacer(Modifier.height(18.dp))
                 AppHeader(selected)
                 Spacer(Modifier.height(19.dp))
-                when (selected) {
-                    Tab.Home -> HomeScreen(
-                        onRecover = { recoveryArea = it; selected = Tab.Recover },
-                        onSelect = { selected = it }
-                    )
-                    Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
-                    Tab.Backup -> BackupScreen()
-                    Tab.Vault -> VaultScreen()
-                    Tab.Settings -> SettingsScreen(darkMode, hindi, { value -> darkMode = value; preferences.edit().putBoolean("dark_mode", value).apply() }, { value -> hindi = value; preferences.edit().putBoolean("hindi_language", value).apply() })
+                AnimatedContent(targetState = selected, label = "recoverly-screen-transition") { screen ->
+                    when (screen) {
+                        Tab.Home -> HomeScreen(
+                            onRecover = { recoveryArea = it; selected = Tab.Recover },
+                            onSelect = { selected = it }
+                        )
+                        Tab.Recover -> RecoveryScreen(recoveryArea) { recoveryArea = it }
+                        Tab.Backup -> BackupScreen()
+                        Tab.Vault -> VaultScreen()
+                        Tab.Settings -> SettingsScreen(darkMode, hindi, { value -> darkMode = value; preferences.edit().putBoolean("dark_mode", value).apply() }, { value -> hindi = value; preferences.edit().putBoolean("hindi_language", value).apply() })
+                    }
                 }
             }
         }
@@ -236,7 +249,7 @@ private fun ToolCard(
     modifier: Modifier, icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Panel)
+        modifier.animateContentSize().clip(RoundedCornerShape(18.dp)).background(Panel)
             .clickable(onClick = onClick).padding(14.dp).heightIn(min = 96.dp)
     ) {
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
@@ -250,7 +263,7 @@ private fun ToolCard(
 @Composable
 private fun ActionRow(icon: ImageVector, title: String, subtitle: String, tint: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel)
+        Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(15.dp)).background(Panel)
             .clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -276,7 +289,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
             ?.contains(component.flattenToString()) == true
         records = if (hasAccess) LocalNotificationStore(context).use { it.latest() } else emptyList()
     }
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(appResumeTick, area) { refresh() }
 
     Column(Modifier.fillMaxSize()) {
         Text(tr("RECOVERY CENTER", "रिकवरी सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
@@ -398,17 +411,31 @@ private fun BackupScreen() {
     var showImportDialog by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
     var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) {
-            runCatching {
-                val rows = LocalNotificationStore(context).use { it.exportAll() }
-                val bytes = BackupArchive.export(rows, exportPassword.toCharArray())
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                    ?: error("Could not create the backup file.")
-                status = tr("Encrypted backup exported successfully.", "एन्क्रिप्टेड बैकअप सफलतापूर्वक सेव हुआ।")
-            }.onFailure { status = it.message ?: tr("Export failed.", "Export असफल हुआ।") }
+            val password = exportPassword.toCharArray()
             exportPassword = ""
+            scope.launch {
+                busy = true
+                status = tr("Preparing encrypted backup…", "एन्क्रिप्टेड बैकअप तैयार हो रहा है…")
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val rows = LocalNotificationStore(context).use { it.exportAll() }
+                        val bytes = BackupArchive.export(rows, password)
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                            ?: error("Could not create the backup file.")
+                    }
+                }
+                password.fill('\\u0000')
+                status = result.fold(
+                    { tr("Encrypted backup exported successfully.", "एन्क्रिप्टेड बैकअप सफलतापूर्वक सेव हुआ।") },
+                    { it.message ?: tr("Export failed.", "Export असफल हुआ।") }
+                )
+                busy = false
+            }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -427,15 +454,16 @@ private fun BackupScreen() {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Button(onClick = { showExportDialog = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Violet), shape = RoundedCornerShape(13.dp)) {
+                Button(enabled = !busy, onClick = { showExportDialog = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Violet), shape = RoundedCornerShape(13.dp)) {
                     Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Export backup", "बैकअप Export"), fontSize = 11.sp)
                 }
-                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/octet-stream", "application/*")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
+                OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/octet-stream", "application/*")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
                     Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Restore backup", "बैकअप Restore"), fontSize = 11.sp)
                 }
             }
         }
-        if (status.isNotBlank()) item { Text(status, color = Aqua, fontSize = 11.sp, lineHeight = 16.sp) }
+        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Aqua) }
+        if (status.isNotBlank()) item { Text(status, color = if (busy) Aqua else Muted, fontSize = 11.sp, lineHeight = 16.sp) }
         item { BackupFeature(Icons.Rounded.Forum, tr("WhatsApp chats", "WhatsApp चैट"), tr("WhatsApp chat history must be backed up and restored inside WhatsApp using the same phone number and Google account. Recoverly cannot access its private database.", "WhatsApp चैट का बैकअप और Restore उसी फोन नंबर और Google अकाउंट से WhatsApp के अंदर करना होगा। Recoverly उसका निजी डेटाबेस नहीं पढ़ सकता।"), tr("OFFICIAL WHATSAPP FLOW", "WhatsApp का आधिकारिक तरीका"), Violet) }
         item { BackupFeature(Icons.Rounded.Call, tr("Phone call logs", "फोन कॉल लॉग"), tr("Direct backup requires Android call-log permission and policy review. Not enabled in this build.", "इसके लिए Android Call Log अनुमति और नीति समीक्षा चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
         item { BackupFeature(Icons.Rounded.Sms, tr("SMS messages", "SMS मैसेज"), tr("SMS backup/restore requires default-SMS or eligible permission handling. Not enabled in this build.", "SMS Backup/Restore के लिए Default SMS भूमिका या पात्र अनुमति चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
@@ -452,7 +480,7 @@ private fun BackupScreen() {
                 }
             },
             confirmButton = {
-                TextButton(enabled = exportPassword.length >= 8, onClick = {
+                TextButton(enabled = exportPassword.length >= 8 && !busy, onClick = {
                     showExportDialog = false
                     exportLauncher.launch("Recoverly-backup.rly")
                 }) { Text(tr("Continue", "आगे बढ़ें")) }
@@ -471,18 +499,29 @@ private fun BackupScreen() {
                 }
             },
             confirmButton = {
-                TextButton(enabled = importPassword.isNotEmpty(), onClick = {
+                TextButton(enabled = importPassword.length >= 8 && !busy, onClick = {
                     val uri = pendingImport
                     val password = importPassword.toCharArray()
+                    importPassword = ""
                     showImportDialog = false
-                    runCatching {
-                        val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } } ?: error("Could not read backup file.")
-                        require(bytes.size <= 50_000_000) { "Backup file is too large." }
-                        val restored = BackupArchive.restore(bytes, password)
-                        val added = LocalNotificationStore(context).use { it.importRecords(restored) }
-                        status = tr("Restore completed: ${added} new records added.", "Restore पूरा हुआ: ${added} नए रिकॉर्ड जोड़े गए।")
-                    }.onFailure { status = it.message ?: tr("Restore failed. Check the password and file.", "Restore असफल हुआ। पासवर्ड और फाइल जाँचें।") }
-                    importPassword = ""; pendingImport = null
+                    pendingImport = null
+                    scope.launch {
+                        busy = true
+                        status = tr("Checking and restoring backup…", "बैकअप जाँचकर Restore हो रहा है…")
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } } ?: error("Could not read backup file.")
+                                require(bytes.size <= 50_000_000) { "Backup file is too large." }
+                                val restored = BackupArchive.restore(bytes, password)
+                                LocalNotificationStore(context).use { it.importRecords(restored) }
+                            }.also { password.fill('\\u0000') }
+                        }
+                        status = result.fold(
+                            { added -> tr("Restore completed: ${added} new records added.", "Restore पूरा हुआ: ${added} नए रिकॉर्ड जोड़े गए।") },
+                            { it.message ?: tr("Restore failed. Check the password and file.", "Restore असफल हुआ। पासवर्ड और फाइल जाँचें।") }
+                        )
+                        busy = false
+                    }
                 }) { Text(tr("Restore", "Restore")) }
             },
             dismissButton = { TextButton(onClick = { showImportDialog = false; importPassword = ""; pendingImport = null }) { Text(tr("Cancel", "रद्द करें")) } }
