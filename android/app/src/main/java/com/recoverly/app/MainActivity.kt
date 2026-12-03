@@ -5,7 +5,12 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,6 +36,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -49,7 +57,7 @@ private val Muted: Color get() = if (appDarkMode) Color(0xFFA2AEC2) else Color(0
 private val Gold = Color(0xFFB87912)
 private fun tr(english: String, hindi: String): String = if (appHindi) hindi else english
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { RecoverlyApp() }
@@ -373,20 +381,101 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
 
 @Composable
 private fun BackupScreen() {
+    val context = LocalContext.current
+    var exportPassword by remember { mutableStateOf("") }
+    var importPassword by remember { mutableStateOf("") }
+    var showExportDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
+    var status by remember { mutableStateOf("") }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) {
+            runCatching {
+                val rows = LocalNotificationStore(context).use { it.exportAll() }
+                val bytes = BackupArchive.export(rows, exportPassword.toCharArray())
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: error("Could not create the backup file.")
+                status = tr("Encrypted backup exported successfully.", "एन्क्रिप्टेड बैकअप सफलतापूर्वक सेव हुआ।")
+            }.onFailure { status = it.message ?: tr("Export failed.", "Export असफल हुआ।") }
+            exportPassword = ""
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingImport = uri
+        if (uri != null) showImportDialog = true
+    }
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
         item {
             Text(tr("BACKUP CENTER", "बैकअप सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
             Text(tr("Keep a safe copy", "अपना सुरक्षित बैकअप रखें"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
-            Text(tr("Choose a data type to see its safe backup method and current support.", "बैकअप का तरीका और उपलब्ध स्थिति देखने के लिए डेटा चुनें।"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+            Text(tr("Create a portable, password-encrypted copy of Recoverly's captured notification history. Keep your password safe; it cannot be recovered for you.", "Recoverly की कैप्चर हिस्ट्री का पासवर्ड-सुरक्षित बैकअप बनाएँ। पासवर्ड सुरक्षित रखें; इसे वापस प्राप्त नहीं किया जा सकता।"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
-        item { BackupFeature(Icons.Rounded.Notifications, tr("Captured messages", "कैप्चर किए मैसेज"), tr("Encrypted local storage is active. Export and restore are planned next.", "एन्क्रिप्टेड लोकल स्टोरेज चालू है। Export और Restore अगला चरण है।"), tr("LOCAL SAVE ACTIVE", "लोकल सेव चालू"), Aqua) }
-        item { BackupFeature(Icons.Rounded.Forum, tr("WhatsApp chats", "WhatsApp चैट"), tr("Use WhatsApp's own Chat backup and restore. Recoverly does not copy private chat databases.", "WhatsApp का अपना Chat Backup और Restore इस्तेमाल करें। Recoverly निजी चैट डेटाबेस कॉपी नहीं करता।"), tr("OFFICIAL BACKUP", "आधिकारिक बैकअप"), Violet) }
+        item {
+            BackupFeature(Icons.Rounded.Notifications, tr("Captured messages", "कैप्चर किए मैसेज"), tr("Export and restore are available for notification history saved by Recoverly. Imported records are encrypted again on this device.", "Recoverly में सेव नोटिफिकेशन हिस्ट्री का Export और Restore उपलब्ध है। इम्पोर्ट रिकॉर्ड इस डिवाइस पर दोबारा एन्क्रिप्ट होंगे।"), tr("ENCRYPTED EXPORT / RESTORE", "एन्क्रिप्टेड Export / Restore"), Aqua)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Button(onClick = { showExportDialog = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Violet), shape = RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Rounded.FileUpload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Export backup", "बैकअप Export"), fontSize = 11.sp)
+                }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/octet-stream", "application/*")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Rounded.FileDownload, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Restore backup", "बैकअप Restore"), fontSize = 11.sp)
+                }
+            }
+        }
+        if (status.isNotBlank()) item { Text(status, color = Aqua, fontSize = 11.sp, lineHeight = 16.sp) }
+        item { BackupFeature(Icons.Rounded.Forum, tr("WhatsApp chats", "WhatsApp चैट"), tr("WhatsApp chat history must be backed up and restored inside WhatsApp using the same phone number and Google account. Recoverly cannot access its private database.", "WhatsApp चैट का बैकअप और Restore उसी फोन नंबर और Google अकाउंट से WhatsApp के अंदर करना होगा। Recoverly उसका निजी डेटाबेस नहीं पढ़ सकता।"), tr("OFFICIAL WHATSAPP FLOW", "WhatsApp का आधिकारिक तरीका"), Violet) }
         item { BackupFeature(Icons.Rounded.Call, tr("Phone call logs", "फोन कॉल लॉग"), tr("Direct backup requires Android call-log permission and policy review. Not enabled in this build.", "इसके लिए Android Call Log अनुमति और नीति समीक्षा चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
         item { BackupFeature(Icons.Rounded.Sms, tr("SMS messages", "SMS मैसेज"), tr("SMS backup/restore requires default-SMS or eligible permission handling. Not enabled in this build.", "SMS Backup/Restore के लिए Default SMS भूमिका या पात्र अनुमति चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
-        item { BackupFeature(Icons.Rounded.Lock, tr("Private vault files", "प्राइवेट वॉल्ट फाइलें"), tr("Encrypted vault, PIN/biometric lock and export are planned. Do not store sensitive files here yet.", "एन्क्रिप्टेड वॉल्ट, PIN/बायोमेट्रिक लॉक और Export विकास में हैं। अभी संवेदनशील फाइलें यहाँ न रखें।"), tr("IN DEVELOPMENT", "विकास जारी"), Color(0xFFE99AB4)) }
-        item {
-            Text(tr("We show the real status of each feature. No backup or restore action will be marked successful until it has actually completed and been verified.", "हर फीचर की वास्तविक स्थिति दिखाई जाएगी। बैकअप या Restore सफल तभी दिखेगा जब प्रक्रिया पूरी होकर सत्यापित हो जाए।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp))
-        }
+        item { BackupFeature(Icons.Rounded.Lock, tr("Private vault files", "प्राइवेट वॉल्ट फाइलें"), tr("Vault files are encrypted on this device. Portable vault-file export is not included in the notification-history archive.", "वॉल्ट फाइलें इसी डिवाइस पर एन्क्रिप्ट होती हैं। Notification history archive में Vault फाइलें शामिल नहीं हैं।"), tr("DEVICE-BOUND ENCRYPTION", "डिवाइस-आधारित एन्क्रिप्शन"), Color(0xFFE99AB4)) }
+    }
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false; exportPassword = "" },
+            title = { Text(tr("Protect your backup", "बैकअप को सुरक्षित करें")) },
+            text = {
+                Column {
+                    Text(tr("Set a password with at least 8 characters. You will need this exact password to restore the file.", "कम-से-कम 8 अक्षरों का पासवर्ड रखें। Restore के लिए यही पासवर्ड चाहिए।"), color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(exportPassword, { exportPassword = it }, label = { Text(tr("Backup password", "बैकअप पासवर्ड")) }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = exportPassword.length >= 8, onClick = {
+                    showExportDialog = false
+                    exportLauncher.launch("Recoverly-backup.rly")
+                }) { Text(tr("Continue", "आगे बढ़ें")) }
+            },
+            dismissButton = { TextButton(onClick = { showExportDialog = false; exportPassword = "" }) { Text(tr("Cancel", "रद्द करें")) } }
+        )
+    }
+    if (showImportDialog) {
+        AlertDialog(
+            onDismissRequest = { showImportDialog = false; importPassword = ""; pendingImport = null },
+            title = { Text(tr("Restore encrypted backup", "एन्क्रिप्टेड बैकअप Restore करें")) },
+            text = {
+                Column {
+                    Text(tr("Enter the password used when this backup was created. Existing records will remain; restored records will be added.", "बैकअप बनाते समय रखा गया पासवर्ड डालें। मौजूदा रिकॉर्ड सुरक्षित रहेंगे और नए रिकॉर्ड जुड़ेंगे।"), color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(importPassword, { importPassword = it }, label = { Text(tr("Backup password", "बैकअप पासवर्ड")) }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = importPassword.isNotEmpty(), onClick = {
+                    val uri = pendingImport
+                    val password = importPassword.toCharArray()
+                    showImportDialog = false
+                    runCatching {
+                        val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } } ?: error("Could not read backup file.")
+                        val restored = BackupArchive.import(bytes, password)
+                        LocalNotificationStore(context).use { it.importRecords(restored) }
+                        status = tr("Restore completed: ${restored.size} records added.", "Restore पूरा हुआ: ${restored.size} रिकॉर्ड जोड़े गए।")
+                    }.onFailure { status = it.message ?: tr("Restore failed. Check the password and file.", "Restore असफल हुआ। पासवर्ड और फाइल जाँचें।") }
+                    importPassword = ""; pendingImport = null
+                }) { Text(tr("Restore", "Restore")) }
+            },
+            dismissButton = { TextButton(onClick = { showImportDialog = false; importPassword = ""; pendingImport = null }) { Text(tr("Cancel", "रद्द करें")) } }
+        )
     }
 }
 
@@ -406,14 +495,120 @@ private fun BackupFeature(icon: ImageVector, title: String, body: String, status
 
 @Composable
 private fun VaultScreen() {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("PRIVATE VAULT", "प्राइवेट वॉल्ट"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-        Text(tr("Your private space", "आपकी निजी जगह"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-        InfoCard(Icons.Rounded.Lock, tr("Private by design", "प्राइवेसी सबसे पहले"), tr("The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.", "इस प्रीव्यू में सुरक्षित वॉल्ट अभी चालू नहीं है। निजी फाइलें रखने से पहले PIN, बायोमेट्रिक अनलॉक, एन्क्रिप्टेड स्टोरेज और सत्यापित Export जोड़े जाएँगे।"))
-        StepCard("1", tr("PIN lock", "PIN लॉक"), tr("Choose a private app PIN with a recovery-safe setup.", "सुरक्षित PIN सेटअप चुनें।"))
-        StepCard("2", tr("Biometric unlock", "बायोमेट्रिक अनलॉक"), tr("Use Android biometrics where the device supports them.", "डिवाइस सपोर्ट करे तो फिंगरप्रिंट या बायोमेट्रिक इस्तेमाल करें।"))
-        StepCard("3", tr("Encrypted storage", "एन्क्रिप्टेड स्टोरेज"), tr("Keep selected files and records encrypted on this device.", "चुनी गई फाइलें और रिकॉर्ड इसी डिवाइस पर एन्क्रिप्टेड रखें।"))
-        Text(tr("Do not use this preview as a secure document vault yet.", "अभी इस प्रीव्यू को सुरक्षित डॉक्यूमेंट वॉल्ट की तरह इस्तेमाल न करें।"), color = Gold, fontSize = 10.sp)
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+    var unlocked by remember { mutableStateOf(false) }
+    var pinDialog by remember { mutableStateOf(!VaultSecurity.hasPin(context)) }
+    var pin by remember { mutableStateOf("") }
+    var files by remember { mutableStateOf(VaultSecurity.files(context)) }
+    var message by remember { mutableStateOf("") }
+    var exportName by remember { mutableStateOf<String?>(null) }
+
+    val addFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && unlocked) runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Could not read selected file.")
+            val name = uri.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/') ?: "Private file"
+            VaultSecurity.saveFile(context, name, bytes)
+            files = VaultSecurity.files(context)
+            message = tr("File encrypted and saved in your private vault.", "फाइल एन्क्रिप्ट होकर आपके प्राइवेट वॉल्ट में सेव हुई।")
+        }.onFailure { message = it.message ?: tr("Could not secure this file.", "फाइल सुरक्षित नहीं हो सकी।") }
+    }
+    val exportFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val name = exportName
+        if (uri != null && name != null && unlocked) runCatching {
+            val bytes = VaultSecurity.decryptFile(context, name)
+            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Could not write exported file.")
+            message = tr("File decrypted and exported. Keep the exported copy secure.", "फाइल डिक्रिप्ट होकर Export हुई। Export की गई कॉपी सुरक्षित रखें।")
+        }.onFailure { message = it.message ?: tr("Could not export vault file.", "वॉल्ट फाइल Export नहीं हो सकी।") }
+        exportName = null
+    }
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+        item {
+            Text(tr("PRIVATE VAULT", "प्राइवेट वॉल्ट"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text(tr("Your private space", "आपकी निजी जगह"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            InfoCard(Icons.Rounded.Lock, tr("PIN-protected encrypted storage", "PIN-सुरक्षित एन्क्रिप्टेड स्टोरेज"), tr("Files are encrypted with AES-GCM using a key held by Android Keystore. The PIN is stored only as a salted, slow password hash.", "फाइलें Android Keystore की AES-GCM key से एन्क्रिप्ट होती हैं। PIN केवल salted password hash के रूप में सेव होता है।"))
+        }
+        if (!unlocked) {
+            item {
+                Button(onClick = { pinDialog = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Rounded.LockOpen, null); Spacer(Modifier.width(7.dp)); Text(if (VaultSecurity.hasPin(context)) tr("Unlock with PIN", "PIN से अनलॉक करें") else tr("Create vault PIN", "Vault PIN बनाएँ"))
+                }
+            }
+            item {
+                OutlinedButton(onClick = {
+                    if (activity == null) { message = tr("Biometric unlock is unavailable here.", "यहाँ बायोमेट्रिक अनलॉक उपलब्ध नहीं है।") }
+                    else {
+                        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                        if (BiometricManager.from(context).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+                            message = tr("Set up a device screen lock or supported biometric first.", "पहले डिवाइस स्क्रीन लॉक या समर्थित बायोमेट्रिक सेट करें।")
+                        } else {
+                            val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(context), object : BiometricPrompt.AuthenticationCallback() {
+                                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                    unlocked = true
+                                    files = VaultSecurity.files(context)
+                                }
+                                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { message = errString.toString() }
+                            })
+                            val info = BiometricPrompt.PromptInfo.Builder().setTitle(tr("Unlock Recoverly Vault", "Recoverly Vault अनलॉक करें"))
+                                .setSubtitle(tr("Confirm your identity to open private files", "निजी फाइलें खोलने के लिए पहचान सत्यापित करें"))
+                                .setAllowedAuthenticators(authenticators).build()
+                            prompt.authenticate(info)
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Rounded.Fingerprint, null); Spacer(Modifier.width(7.dp)); Text(tr("Biometric / device unlock", "बायोमेट्रिक / डिवाइस अनलॉक"))
+                }
+            }
+        } else {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { addFileLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Rounded.Add, null); Text(tr("Add file", "फाइल जोड़ें"), fontSize = 11.sp)
+                    }
+                    OutlinedButton(onClick = { unlocked = false }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Rounded.Lock, null); Text(tr("Lock vault", "Vault लॉक करें"), fontSize = 11.sp)
+                    }
+                }
+            }
+            item { Text(tr("ENCRYPTED FILES ON THIS DEVICE", "इस डिवाइस की एन्क्रिप्टेड फाइलें"), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+            if (files.isEmpty()) item { EmptyState(tr("Your vault is empty", "आपका Vault खाली है"), tr("Add a file to encrypt and store it privately on this device.", "फाइल जोड़ें; वह इस डिवाइस पर एन्क्रिप्ट होकर निजी रूप से सेव होगी।")) }
+            items(files, key = { it }) { file ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.InsertDriveFile, null, tint = Aqua)
+                    Text(file.substringAfter('_').removeSuffix(".rvault"), color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
+                    IconButton(onClick = { exportName = file; exportFileLauncher.launch(file.removeSuffix(".rvault")) }) { Icon(Icons.Rounded.FileDownload, tr("Export", "Export"), tint = Aqua) }
+                    IconButton(onClick = { VaultSecurity.deleteFile(context, file); files = VaultSecurity.files(context) }) { Icon(Icons.Rounded.Delete, tr("Delete", "मिटाएँ"), tint = Gold) }
+                }
+            }
+        }
+        if (message.isNotBlank()) item { Text(message, color = Aqua, fontSize = 11.sp, lineHeight = 16.sp) }
+        item { Text(tr("Important: Vault files are tied to this app installation's Android Keystore key. Export each file from inside the unlocked vault before moving it to another device. If the app is uninstalled or its Keystore key is lost, local vault files may become unrecoverable.", "ध्यान दें: Vault फाइलें इसी इंस्टॉलेशन की Android Keystore key से जुड़ी हैं। दूसरे डिवाइस पर ले जाने से पहले अनलॉक Vault से हर फाइल Export करें। ऐप हटने या Keystore key खोने पर स्थानीय फाइलें वापस नहीं मिल सकतीं।"), color = Gold, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp)) }
+    }
+    if (pinDialog) {
+        AlertDialog(
+            onDismissRequest = { pinDialog = false; pin = "" },
+            title = { Text(if (VaultSecurity.hasPin(context)) tr("Unlock private vault", "प्राइवेट Vault अनलॉक करें") else tr("Create your vault PIN", "अपना Vault PIN बनाएँ")) },
+            text = {
+                Column {
+                    Text(if (VaultSecurity.hasPin(context)) tr("Enter your 4–12 digit PIN.", "अपना 4–12 अंकों का PIN डालें।") else tr("Choose a 4–12 digit PIN. Keep it safe; there is no PIN recovery service.", "4–12 अंकों का PIN बनाएँ। इसे सुरक्षित रखें; PIN वापस पाने की सुविधा नहीं है।"), color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(pin, { value -> if (value.length <= 12 && value.all(Char::isDigit)) pin = value }, label = { Text("PIN") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = pin.length >= 4, onClick = {
+                    runCatching {
+                        if (VaultSecurity.hasPin(context)) {
+                            check(VaultSecurity.verifyPin(context, pin.toCharArray())) { tr("Incorrect PIN.", "गलत PIN।") }
+                        } else VaultSecurity.setPin(context, pin.toCharArray())
+                        unlocked = true
+                        files = VaultSecurity.files(context)
+                        pinDialog = false; pin = ""; message = ""
+                    }.onFailure { message = it.message ?: tr("PIN could not be verified.", "PIN सत्यापित नहीं हो सका।") }
+                }) { Text(tr("Unlock", "अनलॉक करें")) }
+            },
+            dismissButton = { TextButton(onClick = { pinDialog = false; pin = "" }) { Text(tr("Cancel", "रद्द करें")) } }
+        )
     }
 }
 
