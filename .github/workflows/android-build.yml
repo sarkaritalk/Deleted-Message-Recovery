@@ -1,15 +1,13 @@
 name: Android debug build
 
 on:
+  # PR checks remain enabled for main. Preview-branch validation runs once on push.
   pull_request:
-    branches: [main, preview/premium-app-foundation]
+    branches: [main]
   push:
     branches: [preview/premium-app-foundation, preview/separate-test-install]
 
-concurrency:
-  group: recoverly-preview-${{ github.ref }}
-  cancel-in-progress: true
-
+# Do not cancel an in-progress Android build when another preview commit is pushed.
 permissions:
   contents: read
 
