@@ -1,0 +1,37 @@
+package com.recoverly.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class BackupArchiveTest {
+    private val records = listOf(
+        CapturedMessage(1L, "WhatsApp", 1_765_000_000_000L, "Family group", "Dinner at 8"),
+        CapturedMessage(2L, "Telegram", 1_765_000_000_100L, "Updates", "Build is ready")
+    )
+
+    @Test
+    fun exportAndImportRoundTrip() {
+        val archive = BackupArchive.export(records, "strong-passphrase".toCharArray())
+        val restored = BackupArchive.import(archive, "strong-passphrase".toCharArray())
+        assertEquals(records.map { listOf(it.appName, it.capturedAt, it.title, it.body) },
+            restored.map { listOf(it.appName, it.capturedAt, it.title, it.body) })
+    }
+
+    @Test
+    fun wrongPasswordIsRejected() {
+        val archive = BackupArchive.export(records, "correct-passphrase".toCharArray())
+        assertThrows(Exception::class.java) {
+            BackupArchive.import(archive, "incorrect-passphrase".toCharArray())
+        }
+    }
+
+    @Test
+    fun modifiedArchiveIsRejected() {
+        val archive = BackupArchive.export(records, "strong-passphrase".toCharArray())
+        archive[archive.lastIndex] = (archive.last().toInt() xor 0x01).toByte()
+        assertThrows(Exception::class.java) {
+            BackupArchive.import(archive, "strong-passphrase".toCharArray())
+        }
+    }
+}
