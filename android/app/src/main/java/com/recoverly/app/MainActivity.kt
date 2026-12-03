@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -548,7 +549,7 @@ private fun VaultScreen() {
                     if (!VaultSecurity.hasPin(context)) { message = tr("Create a vault PIN first, then enable biometric unlock.", "पहले Vault PIN बनाएँ, फिर बायोमेट्रिक अनलॉक करें।"); pinDialog = true }
                     else if (activity == null) { message = tr("Biometric unlock is unavailable here.", "यहाँ बायोमेट्रिक अनलॉक उपलब्ध नहीं है।") }
                     else {
-                        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                        val authenticators = if (Build.VERSION.SDK_INT >= 30) BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL else BiometricManager.Authenticators.BIOMETRIC_STRONG
                         if (BiometricManager.from(context).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
                             message = tr("Set up a device screen lock or supported biometric first.", "पहले डिवाइस स्क्रीन लॉक या समर्थित बायोमेट्रिक सेट करें।")
                         } else {
