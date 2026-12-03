@@ -400,26 +400,52 @@ private fun VaultScreen() {
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(
+    darkMode: Boolean,
+    hindi: Boolean,
+    onDarkModeChange: (Boolean) -> Unit,
+    onLanguageChange: (Boolean) -> Unit
+) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("APP SETTINGS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-        Text("Privacy & controls", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-        InfoCard(Icons.Rounded.Security, "Device privacy", "Notification captures are encrypted locally. Notification access can be revoked at any time from Android Settings.")
-        ActionRow(Icons.Rounded.NotificationsActive, "Notification access", "Review apps allowed to expose notification text", Aqua) {
-            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+        item {
+            Text(tr("APP SETTINGS", "ऐप सेटिंग"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text(tr("Personalize your app", "ऐप को अपनी पसंद से सेट करें"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
         }
-        ActionRow(Icons.Rounded.Apps, "App permissions", "Android controls sensitive permissions for this app", Violet) {
-            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = android.net.Uri.parse("package:${context.packageName}")
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Appearance", "दिखावट"), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(tr("Dark mode", "डार्क मोड"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                    }
+                    Switch(checked = darkMode, onCheckedChange = onDarkModeChange)
+                }
+                Text(if (darkMode) tr("Midnight dark theme is active", "मिडनाइट डार्क थीम चालू है") else tr("Clean light theme is active", "क्लीन लाइट थीम चालू है"), color = Muted, fontSize = 10.sp)
+                Divider(color = Muted.copy(alpha = .2f))
+                Text(tr("App language", "ऐप की भाषा"), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).clickable { onLanguageChange(false) }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = !hindi, onClick = { onLanguageChange(false) })
+                        Text("English", color = TextPrimary, fontSize = 12.sp)
+                    }
+                    Row(Modifier.weight(1f).clickable { onLanguageChange(true) }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = hindi, onClick = { onLanguageChange(true) })
+                        Text("हिन्दी", color = TextPrimary, fontSize = 12.sp)
+                    }
+                }
             }
-            context.startActivity(intent)
         }
-        ActionRow(Icons.Rounded.Info, "About Recoverly", "Preview build • Version 0.1.0", Muted) { }
-        Text("Security features such as PIN, biometrics, retention controls and full export settings are still being implemented.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        item { InfoCard(Icons.Rounded.Security, tr("Device privacy", "डिवाइस प्राइवेसी"), tr("Notification captures are encrypted locally. Notification access can be revoked at any time from Android Settings.", "नोटिफिकेशन रिकॉर्ड इस डिवाइस पर एन्क्रिप्ट होते हैं। Android Settings से इसकी अनुमति कभी भी बंद की जा सकती है।")) }
+        item { ActionRow(Icons.Rounded.NotificationsActive, tr("Notification access", "नोटिफिकेशन एक्सेस"), tr("Review notification access", "नोटिफिकेशन अनुमति देखें"), Aqua) { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+        item { ActionRow(Icons.Rounded.Apps, tr("App permissions", "ऐप अनुमतियाँ"), tr("Manage Android permissions for Recoverly", "Recoverly की Android अनुमतियाँ प्रबंधित करें"), Violet) {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { data = android.net.Uri.parse("package:" + context.packageName) }
+            context.startActivity(intent)
+        } }
+        item { ActionRow(Icons.Rounded.Info, tr("About Recoverly", "Recoverly के बारे में"), tr("Preview build • Version 0.1.0", "प्रीव्यू बिल्ड • संस्करण 0.1.0"), Muted) { } }
+        item { Text(tr("More security controls, backup retention, export and biometric settings will appear as those features are implemented and tested.", "अतिरिक्त सुरक्षा नियंत्रण, बैकअप अवधि, एक्सपोर्ट और बायोमेट्रिक सेटिंग उनके लागू और टेस्ट होने पर उपलब्ध होंगी।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp) }
     }
 }
-
 @Composable
 private fun InfoCard(icon: ImageVector, title: String, body: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Panel).padding(15.dp)) {
