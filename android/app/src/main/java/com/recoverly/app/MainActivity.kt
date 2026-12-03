@@ -586,8 +586,8 @@ private fun VaultScreen() {
             items(files, key = { it }) { file ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.InsertDriveFile, null, tint = Aqua)
-                    Text(file.substringAfter('_').removeSuffix(".rvault"), color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
-                    IconButton(onClick = { exportName = file; exportFileLauncher.launch(file.removeSuffix(".rvault")) }) { Icon(Icons.Rounded.FileDownload, tr("Export", "Export"), tint = Aqua) }
+                    Text(VaultSecurity.displayName(context, file), color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
+                    IconButton(onClick = { exportName = file; exportFileLauncher.launch(VaultSecurity.displayName(context, file)) }) { Icon(Icons.Rounded.FileDownload, tr("Export", "Export"), tint = Aqua) }
                     IconButton(onClick = { VaultSecurity.deleteFile(context, file); files = VaultSecurity.files(context) }) { Icon(Icons.Rounded.Delete, tr("Delete", "मिटाएँ"), tint = Gold) }
                 }
             }
