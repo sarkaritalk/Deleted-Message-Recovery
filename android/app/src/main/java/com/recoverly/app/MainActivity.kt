@@ -379,13 +379,13 @@ private fun BackupScreen() {
             Text(tr("Keep a safe copy", "अपना सुरक्षित बैकअप रखें"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
             Text(tr("Choose a data type to see its safe backup method and current support.", "बैकअप का तरीका और उपलब्ध स्थिति देखने के लिए डेटा चुनें।"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
-        item { BackupFeature(Icons.Rounded.Notifications, "Captured messages", "Encrypted local storage is active. Export and restore are planned next.", "LOCAL SAVE ACTIVE", Aqua) }
-        item { BackupFeature(Icons.Rounded.Forum, "WhatsApp chats", "Use WhatsApp's own Chat backup and restore. Recoverly does not copy private chat databases.", "OFFICIAL BACKUP", Violet) }
-        item { BackupFeature(Icons.Rounded.Call, "Phone call logs", "Direct backup requires Android call-log permission and policy review. Not enabled in this build.", "NOT ENABLED", Gold) }
-        item { BackupFeature(Icons.Rounded.Sms, "SMS messages", "SMS backup/restore requires default-SMS or eligible permission handling. Not enabled in this build.", "NOT ENABLED", Gold) }
-        item { BackupFeature(Icons.Rounded.Lock, "Private vault files", "Encrypted vault, PIN/biometric lock and export are planned. Do not store sensitive files here yet.", "IN DEVELOPMENT", Color(0xFFE99AB4)) }
+        item { BackupFeature(Icons.Rounded.Notifications, tr("Captured messages", "कैप्चर किए मैसेज"), tr("Encrypted local storage is active. Export and restore are planned next.", "एन्क्रिप्टेड लोकल स्टोरेज चालू है। Export और Restore अगला चरण है।"), tr("LOCAL SAVE ACTIVE", "लोकल सेव चालू"), Aqua) }
+        item { BackupFeature(Icons.Rounded.Forum, tr("WhatsApp chats", "WhatsApp चैट"), tr("Use WhatsApp's own Chat backup and restore. Recoverly does not copy private chat databases.", "WhatsApp का अपना Chat Backup और Restore इस्तेमाल करें। Recoverly निजी चैट डेटाबेस कॉपी नहीं करता।"), tr("OFFICIAL BACKUP", "आधिकारिक बैकअप"), Violet) }
+        item { BackupFeature(Icons.Rounded.Call, tr("Phone call logs", "फोन कॉल लॉग"), tr("Direct backup requires Android call-log permission and policy review. Not enabled in this build.", "इसके लिए Android Call Log अनुमति और नीति समीक्षा चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
+        item { BackupFeature(Icons.Rounded.Sms, tr("SMS messages", "SMS मैसेज"), tr("SMS backup/restore requires default-SMS or eligible permission handling. Not enabled in this build.", "SMS Backup/Restore के लिए Default SMS भूमिका या पात्र अनुमति चाहिए। इस बिल्ड में चालू नहीं।"), tr("NOT ENABLED", "चालू नहीं"), Gold) }
+        item { BackupFeature(Icons.Rounded.Lock, tr("Private vault files", "प्राइवेट वॉल्ट फाइलें"), tr("Encrypted vault, PIN/biometric lock and export are planned. Do not store sensitive files here yet.", "एन्क्रिप्टेड वॉल्ट, PIN/बायोमेट्रिक लॉक और Export विकास में हैं। अभी संवेदनशील फाइलें यहाँ न रखें।"), tr("IN DEVELOPMENT", "विकास जारी"), Color(0xFFE99AB4)) }
         item {
-            Text("We show the real status of each feature. No backup or restore action will be marked successful until it has actually completed and been verified.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp))
+            Text(tr("We show the real status of each feature. No backup or restore action will be marked successful until it has actually completed and been verified.", "हर फीचर की वास्तविक स्थिति दिखाई जाएगी। बैकअप या Restore सफल तभी दिखेगा जब प्रक्रिया पूरी होकर सत्यापित हो जाए।"), color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp))
         }
     }
 }
@@ -409,10 +409,10 @@ private fun VaultScreen() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr("PRIVATE VAULT", "प्राइवेट वॉल्ट"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
         Text(tr("Your private space", "आपकी निजी जगह"), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-        InfoCard(Icons.Rounded.Lock, "Private by design", "The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.")
-        StepCard("1", "PIN lock", "Choose a private app PIN with a recovery-safe setup.")
-        StepCard("2", "Biometric unlock", "Use Android biometrics where the device supports them.")
-        StepCard("3", "Encrypted storage", "Keep selected files and records encrypted on this device.")
+        InfoCard(Icons.Rounded.Lock, tr("Private by design", "प्राइवेसी सबसे पहले"), tr("The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.", "इस प्रीव्यू में सुरक्षित वॉल्ट अभी चालू नहीं है। निजी फाइलें रखने से पहले PIN, बायोमेट्रिक अनलॉक, एन्क्रिप्टेड स्टोरेज और सत्यापित Export जोड़े जाएँगे।"))
+        StepCard("1", tr("PIN lock", "PIN लॉक"), tr("Choose a private app PIN with a recovery-safe setup.", "सुरक्षित PIN सेटअप चुनें।"))
+        StepCard("2", tr("Biometric unlock", "बायोमेट्रिक अनलॉक"), tr("Use Android biometrics where the device supports them.", "डिवाइस सपोर्ट करे तो फिंगरप्रिंट या बायोमेट्रिक इस्तेमाल करें।"))
+        StepCard("3", tr("Encrypted storage", "एन्क्रिप्टेड स्टोरेज"), tr("Keep selected files and records encrypted on this device.", "चुनी गई फाइलें और रिकॉर्ड इसी डिवाइस पर एन्क्रिप्टेड रखें।"))
         Text(tr("Do not use this preview as a secure document vault yet.", "अभी इस प्रीव्यू को सुरक्षित डॉक्यूमेंट वॉल्ट की तरह इस्तेमाल न करें।"), color = Gold, fontSize = 10.sp)
     }
 }
