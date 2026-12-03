@@ -2,6 +2,8 @@
     <application
         android:allowBackup="false"
         android:label="Recoverly"
+        android:icon="@drawable/ic_recoverly_logo"
+        android:roundIcon="@drawable/ic_recoverly_logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
         <activity
