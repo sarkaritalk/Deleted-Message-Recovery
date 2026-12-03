@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,12 +120,11 @@ private fun AppHeader(tab: Tab) {
                 .background(Violet.copy(alpha = .18f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC2B5FF), modifier = Modifier.size(27.dp))
-            Text("R", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            Image(painter = painterResource(id = R.drawable.ic_recoverly_logo), contentDescription = "Recoverly shield logo", modifier = Modifier.size(38.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text("RECOVERLY", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 2.sp)
-            Text("PRIVATE DATA • YOUR CONTROL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(top = 3.dp))
+            Text(tr("PRIVATE DATA • YOUR CONTROL", "निजी डेटा • आपका नियंत्रण"), color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Box(Modifier.clip(CircleShape).background(Panel).padding(horizontal = 11.dp, vertical = 7.dp)) {
             Text(tabLabel(tab).uppercase(), color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
