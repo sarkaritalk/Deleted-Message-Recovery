@@ -40,7 +40,7 @@ private val Panel: Color get() = if (appDarkMode) Color(0xFF171F33) else Color(0
 private val PanelRaised: Color get() = if (appDarkMode) Color(0xFF202B43) else Color(0xFFE9EDF5)
 private val TextPrimary: Color get() = if (appDarkMode) Color(0xFFF8FAFF) else Color(0xFF172033)
 private val Violet = Color(0xFF7657E8)
-private val Aqua = Color(0xFF087F83)
+private val Aqua: Color get() = if (appDarkMode) Color(0xFF38D8D0) else Color(0xFF087F83)
 private val Muted: Color get() = if (appDarkMode) Color(0xFFA2AEC2) else Color(0xFF596579)
 private val Gold = Color(0xFFB87912)
 private fun tr(english: String, hindi: String): String = if (appHindi) hindi else english
@@ -191,7 +191,7 @@ private fun PrivacyStatusCard() {
         Column(Modifier.weight(1f).padding(start = 11.dp)) {
             Text("DEVICE PRIVACY", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
             Text("Encrypted notification records", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("Stored locally on this device", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+            Text(tr("Stored locally on this device", "इस डिवाइस पर सुरक्षित"), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Icon(Icons.Rounded.VerifiedUser, null, tint = Aqua, modifier = Modifier.size(20.dp))
     }
@@ -253,7 +253,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
     LaunchedEffect(Unit) { refresh() }
 
     Column(Modifier.fillMaxSize()) {
-        Text("RECOVERY CENTER", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        Text(tr("RECOVERY CENTER", "रिकवरी सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
         Text("Choose a recovery type", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
             RecoveryArea.values().forEach { item ->
@@ -288,7 +288,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("NOTIFICATION ACCESS", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                        Text(tr("NOTIFICATION ACCESS", "नोटिफिकेशन एक्सेस"), color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
                         Text(if (hasAccess) "ENABLED" else "NOT ENABLED", color = if (hasAccess) Aqua else Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(
@@ -307,7 +307,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
                         shape = RoundedCornerShape(13.dp)
                     ) { Text(if (hasAccess) "Review Android access" else "Enable notification access") }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 9.dp)) {
-                        Text("RECENT CAPTURES", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                        Text(tr("RECENT CAPTURES", "हाल के कैप्चर"), color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { refresh() }) { Text("Refresh", color = Aqua) }
                     }
                     if (!hasAccess || records.isEmpty()) {
@@ -358,7 +358,7 @@ private fun RecoveryScreen(area: RecoveryArea, onAreaChange: (RecoveryArea) -> U
 private fun BackupScreen() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
         item {
-            Text("BACKUP CENTER", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text(tr("BACKUP CENTER", "बैकअप सेंटर"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
             Text("Keep a safe copy", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 5.dp))
             Text("Choose a data type to see its safe backup method and current support.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
@@ -390,7 +390,7 @@ private fun BackupFeature(icon: ImageVector, title: String, body: String, status
 @Composable
 private fun VaultScreen() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("PRIVATE VAULT", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        Text(tr("PRIVATE VAULT", "प्राइवेट वॉल्ट"), color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
         Text("Your private space", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
         InfoCard(Icons.Rounded.Lock, "Private by design", "The secure vault is not active in this preview yet. We will add PIN setup, biometric unlock, encrypted file storage and verified export before asking you to store personal files.")
         StepCard("1", "PIN lock", "Choose a private app PIN with a recovery-safe setup.")
